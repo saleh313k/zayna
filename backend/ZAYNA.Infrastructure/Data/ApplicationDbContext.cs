@@ -176,6 +176,11 @@ public class ApplicationDbContext : DbContext
             entity.Property(e => e.TotalPrice).HasColumnType("decimal(18,3)");
             entity.HasIndex(e => e.BookingDate);
 
+            // Plain index on the foreign key, stated explicitly. Without it EF treats the composite index below as covering
+            // StylistId and drops this one, but that composite index is FILTERED (Status <> Cancelled), so it cannot serve
+            // queries that include cancelled bookings. `dotnet ef migrations add Check` revealed the difference.
+            entity.HasIndex(e => e.StylistId);
+
             // TotalAmount is only a convenience wrapper over TotalPrice. Persisting it created a second, 2-decimal
             // column whose value could overwrite the exact TotalPrice when a booking was read back.
             entity.Ignore(e => e.TotalAmount);
