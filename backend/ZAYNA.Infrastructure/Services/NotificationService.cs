@@ -7,19 +7,52 @@ namespace ZAYNA.Infrastructure.Services
         private readonly IRepository<Notification> _notificationRepository;
         private readonly ISmsService _smsService;
         private readonly IEmailService _emailService;
+        private readonly IRepository<User> _userRepository;
         private readonly ILogger<NotificationService> _logger;
 
         public NotificationService(
             IRepository<Notification> notificationRepository,
             ISmsService smsService,
             IEmailService emailService,
+            IRepository<User> userRepository,
             ILogger<NotificationService> logger)
         {
             _notificationRepository = notificationRepository;
             _smsService = smsService;
             _emailService = emailService;
+            _userRepository = userRepository;
             _logger = logger;
         }
+
+        // The salon owner is the user who owns the salon (Salon.UserId). Skipped quietly when the owner is disabled
+        // or has no email: a booking must never fail because a notification could not be delivered.
+        private async Task TrySendToSalonOwnerAsync(Booking booking, EmailTemplates.EmailContent content, string what)
+        {
+            try
+            {
+                var salon = booking.Salon;
+                var owner = salon == null || salon.UserId == Guid.Empty ? null : await _userRepository.GetByIdAsync(salon.UserId);
+                if (owner == null || !owner.IsActive || string.IsNullOrWhiteSpace(owner.Email))
+                {
+                    _logger.LogWarning("No active owner email for the salon of booking {BookingId}: {What} email not sent.", booking.Id, what);
+                    return;
+                }
+
+                var sent = await _emailService.SendEmailAsync(owner.Email, content.Subject, content.Html);
+                if (!sent)
+                    _logger.LogWarning("The {What} email for booking {BookingId} was not sent.", what, booking.Id);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "The {What} email for booking {BookingId} failed.", what, booking.Id);
+            }
+        }
+
+        public Task SendNewBookingToSalonAsync(Booking booking) =>
+            TrySendToSalonOwnerAsync(booking, EmailTemplates.NewBookingForSalon(BookingEmailModel.FromBooking(booking)), "new-booking");
+
+        public Task SendBookingCancelledToSalonAsync(Booking booking) =>
+            TrySendToSalonOwnerAsync(booking, EmailTemplates.BookingCancelledForSalon(BookingEmailModel.FromBooking(booking)), "cancellation");
 
         // SMS is an optional channel: skipped when the customer has no phone number (Google / email sign-ups).
         // The provider returns false when it is not configured, so a missing provider never breaks a booking.

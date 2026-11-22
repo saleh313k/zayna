@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Net;
 using System.Text;
+using ZAYNA.Core.Enums;
 
 namespace ZAYNA.Infrastructure.Services
 {
@@ -18,7 +19,11 @@ namespace ZAYNA.Infrastructure.Services
         DateTime Date,
         TimeSpan Time,
         decimal TotalPrice,
-        string? Reason)
+        string? Reason,
+        // Used ONLY by the emails sent to the salon owner. Customer-facing templates never render these two.
+        string? CustomerPhone = null,
+        string? Notes = null,
+        bool NeedsConfirmation = false)
     {
         public static BookingEmailModel FromBooking(Booking b)
         {
@@ -40,7 +45,10 @@ namespace ZAYNA.Infrastructure.Services
                 b.BookingDate.Date,
                 b.StartTime,
                 b.TotalPrice,
-                b.CancellationReason);
+                b.CancellationReason,
+                b.Customer?.User?.PhoneNumber,
+                b.Notes,
+                b.Status == BookingStatus.Pending);
         }
     }
 
@@ -177,6 +185,54 @@ namespace ZAYNA.Infrastructure.Services
                      "<p style=\"margin:0 0 8px\">" + E(Greeting(name, true)) + " حسابك في زينة يستخدم تسجيل الدخول عبر جوجل، لذلك لا توجد كلمة مرور لإعادة تعيينها.</p>" +
                      Button(loginUrl, "الانتقال إلى تسجيل الدخول");
             return new EmailContent("Your ZAYNA account uses Google sign-in | حسابك يستخدم جوجل", Wrap(en, ar));
+        }
+
+        // ---- Emails to the SALON OWNER (the only emails that include the customer's phone and notes) -------------------------
+
+        private static string SalonDetailsEn(BookingEmailModel m) =>
+            Row("Booking #", m.BookingNumber) +
+            Row("Customer", m.CustomerName) +
+            Row("Phone", m.CustomerPhone) +
+            Row("Service", m.ServiceName) +
+            Row("Stylist", m.StylistName) +
+            Row("Date", FormatDate(m.Date)) +
+            Row("Time", FormatTime(m.Time)) +
+            Row("Total", FormatPrice(m.TotalPrice)) +
+            Row("Customer notes", m.Notes);
+
+        private static string SalonDetailsAr(BookingEmailModel m) =>
+            Row("رقم الحجز", m.BookingNumber) +
+            Row("العميل", m.CustomerName) +
+            Row("الهاتف", m.CustomerPhone) +
+            Row("الخدمة", string.IsNullOrWhiteSpace(m.ServiceNameAr) ? m.ServiceName : m.ServiceNameAr) +
+            Row("الأخصائي", string.IsNullOrWhiteSpace(m.StylistNameAr) ? m.StylistName : m.StylistNameAr) +
+            Row("التاريخ", FormatDateAr(m.Date)) +
+            Row("الوقت", FormatTime(m.Time)) +
+            Row("الإجمالي", FormatPrice(m.TotalPrice)) +
+            Row("ملاحظات العميل", m.Notes);
+
+        public static EmailContent NewBookingForSalon(BookingEmailModel m)
+        {
+            var en = Section("New booking",
+                "A customer has booked an appointment at your salon." + (m.NeedsConfirmation ? " Please confirm it in your ZAYNA dashboard." : ""),
+                SalonDetailsEn(m));
+            var ar = Section("حجز جديد",
+                "قام عميل بحجز موعد في صالونك." + (m.NeedsConfirmation ? " يرجى تأكيده من لوحة التحكم في زينة." : ""),
+                SalonDetailsAr(m));
+            return new EmailContent(
+                Clean($"New booking #{m.BookingNumber}: {FormatDate(m.Date)} {FormatTime(m.Time)} | حجز جديد #{m.BookingNumber}"),
+                Wrap(en, ar));
+        }
+
+        public static EmailContent BookingCancelledForSalon(BookingEmailModel m)
+        {
+            var en = Section("Booking cancelled by the customer",
+                "The appointment below was cancelled and the time is free again.", SalonDetailsEn(m) + Row("Reason", m.Reason));
+            var ar = Section("ألغى العميل الحجز",
+                "أُلغي الموعد التالي وأصبح الوقت متاحاً من جديد.", SalonDetailsAr(m) + Row("السبب", m.Reason));
+            return new EmailContent(
+                Clean($"Booking cancelled #{m.BookingNumber}: {FormatDate(m.Date)} {FormatTime(m.Time)} | إلغاء حجز #{m.BookingNumber}"),
+                Wrap(en, ar));
         }
 
         public static EmailContent PasswordChanged(string? name)

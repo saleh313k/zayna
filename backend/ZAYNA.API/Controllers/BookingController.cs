@@ -181,6 +181,16 @@ namespace Zayna.API.Controllers
                 }
             }
 
+            // The salon is told about every new booking (it may still need to confirm it). Best-effort as well.
+            try
+            {
+                await _notificationService.SendNewBookingToSalonAsync(created);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "New-booking notification to the salon failed for booking {BookingId}", created.Id);
+            }
+
             return Ok(new { success = true, booking = ToDto(created, forCustomer: true, includeCustomer: false) });
         }
 
@@ -264,6 +274,19 @@ namespace Zayna.API.Controllers
                 return NotFound(new { success = false, code = "BOOKING_NOT_FOUND", message = "Booking not found." });
 
             await NotifyCancelledAsync(booking);
+
+            // When the CUSTOMER cancels, the salon owner must know that the slot is free again.
+            if (isCustomer)
+            {
+                try
+                {
+                    await _notificationService.SendBookingCancelledToSalonAsync(booking);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex, "Cancellation notice to the salon failed for booking {BookingId}", booking.Id);
+                }
+            }
 
             return Ok(new { success = true, message = "Booking cancelled successfully" });
         }
