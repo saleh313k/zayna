@@ -20,6 +20,20 @@ export const adminService = {
 
   getBookings: async (params) => (await api.get('/admin/bookings', { params: clean(params) })).data,
 
+  // Reports (real data). downloadBookingsCsv saves a CSV file with no customer personal data.
+  getReportSummary: async (params) => (await api.get('/admin/reports/summary', { params: clean(params) })).data,
+  downloadBookingsCsv: async (params) => {
+    const response = await api.get('/admin/reports/bookings.csv', { params: clean(params), responseType: 'blob' });
+    const url = window.URL.createObjectURL(response.data);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `zayna-bookings-${params.from}-${params.to}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.URL.revokeObjectURL(url);
+  },
+
   // Review moderation
   getReviews: async (params) => (await api.get('/admin/reviews', { params: clean(params) })).data,
   removeReviewComment: async (id) => (await api.post(`/admin/reviews/${id}/remove-comment`)).data,

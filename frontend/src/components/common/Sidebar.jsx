@@ -1,6 +1,6 @@
 // src/components/common/Sidebar.jsx
 import { Link, useNavigate } from 'react-router-dom';
-import { FiHome, FiCalendar, FiUsers, FiSettings, FiLogOut, FiMenu, FiX, FiCheckCircle, FiScissors, FiMapPin, FiStar } from 'react-icons/fi';
+import { FiHome, FiCalendar, FiUsers, FiSettings, FiLogOut, FiMenu, FiX, FiCheckCircle, FiScissors, FiMapPin, FiStar, FiBarChart2 } from 'react-icons/fi';
 import { useState, useEffect } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTranslation } from 'react-i18next';
@@ -48,7 +48,7 @@ const Sidebar = () => {
       { icon: FiUsers, label: t('admin.users'), path: '/admin/users' },
       { icon: FiCalendar, label: t('admin.bookings'), path: '/admin/bookings' },
       { icon: FiStar, label: t('admin.reviews', 'Reviews'), path: '/admin/reviews' },
-      { icon: FiSettings, label: t('admin.settings'), path: '/admin/settings' },
+      { icon: FiBarChart2, label: t('admin.reportsTitle', 'Reports'), path: '/admin/reports' },
     ],
   };
 
