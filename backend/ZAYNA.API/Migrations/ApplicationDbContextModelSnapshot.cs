@@ -69,7 +69,7 @@ namespace ZAYNA.API.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("PublicSalons");
+                    b.ToTable("PublicSalons", (string)null);
                 });
 
             modelBuilder.Entity("ZAYNA.Core.Entities.Booking", b =>
@@ -82,7 +82,6 @@ namespace ZAYNA.API.Migrations
                         .HasColumnType("datetime2");
 
                     b.Property<string>("BookingNumber")
-                        .HasMaxLength(450)
                         .HasColumnType("nvarchar(450)");
 
                     b.Property<Guid>("BranchId")
@@ -152,7 +151,7 @@ namespace ZAYNA.API.Migrations
                         .IsUnique()
                         .HasFilter("[Status] <> 4");
 
-                    b.ToTable("Bookings");
+                    b.ToTable("Bookings", (string)null);
                 });
 
             modelBuilder.Entity("ZAYNA.Core.Entities.Branch", b =>
@@ -204,7 +203,7 @@ namespace ZAYNA.API.Migrations
 
                     b.HasIndex("SalonId");
 
-                    b.ToTable("Branches");
+                    b.ToTable("Branches", (string)null);
                 });
 
             modelBuilder.Entity("ZAYNA.Core.Entities.BranchWorkingHours", b =>
@@ -232,7 +231,7 @@ namespace ZAYNA.API.Migrations
 
                     b.HasIndex("BranchId");
 
-                    b.ToTable("BranchWorkingHours");
+                    b.ToTable("BranchWorkingHours", (string)null);
                 });
 
             modelBuilder.Entity("ZAYNA.Core.Entities.Customer", b =>
@@ -259,7 +258,7 @@ namespace ZAYNA.API.Migrations
                     b.HasIndex("UserId")
                         .IsUnique();
 
-                    b.ToTable("Customers");
+                    b.ToTable("Customers", (string)null);
                 });
 
             modelBuilder.Entity("ZAYNA.Core.Entities.LoyaltyPointsHistory", b =>
@@ -287,7 +286,7 @@ namespace ZAYNA.API.Migrations
 
                     b.HasIndex("CustomerId");
 
-                    b.ToTable("LoyaltyPointsHistory");
+                    b.ToTable("LoyaltyPointsHistory", (string)null);
                 });
 
             modelBuilder.Entity("ZAYNA.Core.Entities.Notification", b =>
@@ -327,7 +326,7 @@ namespace ZAYNA.API.Migrations
 
                     b.HasIndex("BookingId");
 
-                    b.ToTable("Notifications");
+                    b.ToTable("Notifications", (string)null);
                 });
 
             modelBuilder.Entity("ZAYNA.Core.Entities.OTPVerification", b =>
@@ -363,7 +362,7 @@ namespace ZAYNA.API.Migrations
 
                     b.HasIndex("PhoneNumber", "Code");
 
-                    b.ToTable("OTPVerifications");
+                    b.ToTable("OTPVerifications", (string)null);
                 });
 
             modelBuilder.Entity("ZAYNA.Core.Entities.Payment", b =>
@@ -411,7 +410,7 @@ namespace ZAYNA.API.Migrations
                     b.HasIndex("BookingId")
                         .IsUnique();
 
-                    b.ToTable("Payments");
+                    b.ToTable("Payments", (string)null);
                 });
 
             modelBuilder.Entity("ZAYNA.Core.Entities.Review", b =>
@@ -451,7 +450,7 @@ namespace ZAYNA.API.Migrations
 
                     b.HasIndex("SalonId");
 
-                    b.ToTable("Reviews");
+                    b.ToTable("Reviews", (string)null);
                 });
 
             modelBuilder.Entity("ZAYNA.Core.Entities.Salon", b =>
@@ -510,7 +509,7 @@ namespace ZAYNA.API.Migrations
                     b.HasIndex("UserId")
                         .IsUnique();
 
-                    b.ToTable("Salons");
+                    b.ToTable("Salons", (string)null);
                 });
 
             modelBuilder.Entity("ZAYNA.Core.Entities.Service", b =>
@@ -556,7 +555,7 @@ namespace ZAYNA.API.Migrations
 
                     b.HasIndex("SalonId");
 
-                    b.ToTable("Services");
+                    b.ToTable("Services", (string)null);
                 });
 
             modelBuilder.Entity("ZAYNA.Core.Entities.SocialAuthProvider", b =>
@@ -588,7 +587,7 @@ namespace ZAYNA.API.Migrations
                     b.HasIndex("Provider", "ProviderUserId")
                         .IsUnique();
 
-                    b.ToTable("SocialAuthProviders");
+                    b.ToTable("SocialAuthProviders", (string)null);
                 });
 
             modelBuilder.Entity("ZAYNA.Core.Entities.Stylist", b =>
@@ -604,9 +603,6 @@ namespace ZAYNA.API.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<Guid?>("BranchId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<Guid?>("BranchId1")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime>("CreatedAt")
@@ -645,14 +641,12 @@ namespace ZAYNA.API.Migrations
 
                     b.HasIndex("BranchId");
 
-                    b.HasIndex("BranchId1");
-
                     b.HasIndex("SalonId");
 
                     b.HasIndex("UserId")
                         .IsUnique();
 
-                    b.ToTable("Stylists");
+                    b.ToTable("Stylists", (string)null);
                 });
 
             modelBuilder.Entity("ZAYNA.Core.Entities.StylistOffDay", b =>
@@ -674,7 +668,7 @@ namespace ZAYNA.API.Migrations
 
                     b.HasIndex("StylistId", "OffDate");
 
-                    b.ToTable("StylistOffDays");
+                    b.ToTable("StylistOffDays", (string)null);
                 });
 
             modelBuilder.Entity("ZAYNA.Core.Entities.StylistService", b =>
@@ -689,7 +683,7 @@ namespace ZAYNA.API.Migrations
 
                     b.HasIndex("ServiceId");
 
-                    b.ToTable("StylistServices");
+                    b.ToTable("StylistServices", (string)null);
                 });
 
             modelBuilder.Entity("ZAYNA.Core.Entities.User", b =>
@@ -748,7 +742,7 @@ namespace ZAYNA.API.Migrations
                         .IsUnique()
                         .HasFilter("[PhoneNumber] IS NOT NULL");
 
-                    b.ToTable("Users");
+                    b.ToTable("Users", (string)null);
                 });
 
             modelBuilder.Entity("ZAYNA.Core.Entities.Booking", b =>
@@ -921,13 +915,9 @@ namespace ZAYNA.API.Migrations
             modelBuilder.Entity("ZAYNA.Core.Entities.Stylist", b =>
                 {
                     b.HasOne("ZAYNA.Core.Entities.Branch", "Branch")
-                        .WithMany()
+                        .WithMany("Stylists")
                         .HasForeignKey("BranchId")
                         .OnDelete(DeleteBehavior.SetNull);
-
-                    b.HasOne("ZAYNA.Core.Entities.Branch", null)
-                        .WithMany("Stylists")
-                        .HasForeignKey("BranchId1");
 
                     b.HasOne("ZAYNA.Core.Entities.Salon", "Salon")
                         .WithMany("Stylists")
