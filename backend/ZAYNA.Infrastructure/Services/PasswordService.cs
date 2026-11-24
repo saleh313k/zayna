@@ -103,6 +103,8 @@ namespace ZAYNA.Infrastructure.Services
             ValidatePassword(newPassword, user.Email);
 
             user.PasswordHash = BCrypt.Net.BCrypt.EnhancedHashPassword(newPassword!, BcryptWorkFactor);
+            // The reset link was delivered to the account's email, so using it also proves the owner controls that inbox.
+            if (!string.IsNullOrWhiteSpace(user.Email)) user.IsEmailVerified = true;
             user.UpdatedAt = DateTime.UtcNow;
             await _context.SaveChangesAsync();
 
@@ -169,23 +171,7 @@ namespace ZAYNA.Infrastructure.Services
         }
 
         // Public URL of the web app: App:PublicUrl, else the first allowed CORS origin (the frontend's own origin).
-        private string? GetPublicBaseUrl()
-        {
-            var candidate = _configuration["App:PublicUrl"];
-            if (string.IsNullOrWhiteSpace(candidate))
-            {
-                candidate = (_configuration["Cors:AllowedOrigins"] ?? string.Empty)
-                    .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                    .FirstOrDefault();
-            }
-
-            if (string.IsNullOrWhiteSpace(candidate)) return null;
-            if (!Uri.TryCreate(candidate.Trim(), UriKind.Absolute, out var uri) ||
-                (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
-                return null;
-
-            return uri.GetLeftPart(UriPartial.Authority);
-        }
+        private string? GetPublicBaseUrl() => PublicUrl.Resolve(_configuration);
 
         private static void ValidatePassword(string? password, string? email)
         {

@@ -24,17 +24,19 @@ namespace ZAYNA.Infrastructure.Services
             _logger = logger;
         }
 
-        // The salon owner is the user who owns the salon (Salon.UserId). Skipped quietly when the owner is disabled
-        // or has no email: a booking must never fail because a notification could not be delivered.
+        // The salon owner is the user who owns the salon (Salon.UserId). These emails carry the CUSTOMER's name, phone and
+        // notes, so they go only to a VERIFIED owner address (a mistyped, unverified address would leak them to a stranger).
+        // Skipped quietly when the owner is disabled, unverified or has no email: a booking must never fail because a
+        // notification could not be delivered.
         private async Task TrySendToSalonOwnerAsync(Booking booking, EmailTemplates.EmailContent content, string what)
         {
             try
             {
                 var salon = booking.Salon;
                 var owner = salon == null || salon.UserId == Guid.Empty ? null : await _userRepository.GetByIdAsync(salon.UserId);
-                if (owner == null || !owner.IsActive || string.IsNullOrWhiteSpace(owner.Email))
+                if (owner == null || !owner.IsActive || !owner.IsEmailVerified || string.IsNullOrWhiteSpace(owner.Email))
                 {
-                    _logger.LogWarning("No active owner email for the salon of booking {BookingId}: {What} email not sent.", booking.Id, what);
+                    _logger.LogWarning("No active, verified owner email for the salon of booking {BookingId}: {What} email not sent.", booking.Id, what);
                     return;
                 }
 

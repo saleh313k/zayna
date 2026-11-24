@@ -442,7 +442,8 @@ namespace Zayna.Infrastructure.Services
                 Role = user.Role,
                 FullName = user.FullName,
                 Email = user.Email ?? string.Empty,
-                PhoneNumber = user.PhoneNumber ?? string.Empty
+                PhoneNumber = user.PhoneNumber ?? string.Empty,
+                IsEmailVerified = user.IsEmailVerified
             });
         }
 

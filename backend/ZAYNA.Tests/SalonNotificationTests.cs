@@ -36,9 +36,9 @@ public class SalonNotificationTests
     private NotificationService Sut() =>
         new(_notifications.Object, _sms.Object, _email.Object, _users.Object, NullLogger<NotificationService>.Instance);
 
-    private void OwnerExists(bool active = true, string? email = OwnerEmail) =>
+    private void OwnerExists(bool active = true, string? email = OwnerEmail, bool verified = true) =>
         _users.Setup(r => r.GetByIdAsync(_ownerId))
-              .ReturnsAsync(new User { Id = _ownerId, IsActive = active, Email = email, FullName = "Salon Owner" });
+              .ReturnsAsync(new User { Id = _ownerId, IsActive = active, Email = email, IsEmailVerified = verified, FullName = "Salon Owner" });
 
     private Booking NewBooking(BookingStatus status = BookingStatus.Confirmed, string? notes = CustomerNotes, string customerName = "Aisha Al Balushi")
     {
@@ -107,6 +107,15 @@ public class SalonNotificationTests
     {
         OwnerExists(active, email);
         await Sut().SendNewBookingToSalonAsync(NewBooking());   // must not throw
+        Assert.Empty(_sent);
+    }
+
+    [Fact]
+    public async Task An_unverified_owner_address_never_receives_customer_details()
+    {
+        OwnerExists(verified: false);
+        await Sut().SendNewBookingToSalonAsync(NewBooking());
+        await Sut().SendBookingCancelledToSalonAsync(NewBooking());
         Assert.Empty(_sent);
     }
 

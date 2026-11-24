@@ -30,6 +30,7 @@ namespace Zayna.API.Controllers
         private readonly ILoyaltyService _loyaltyService;
         private readonly ISalonClock _clock;
         private readonly BookingPolicy _policy;
+        private readonly IEmailVerificationService _emailVerification;
         private readonly ILogger<BookingController> _logger;
 
         public BookingController(
@@ -44,6 +45,7 @@ namespace Zayna.API.Controllers
             ILoyaltyService loyaltyService,
             ISalonClock clock,
             BookingPolicy policy,
+            IEmailVerificationService emailVerification,
             ILogger<BookingController> logger)
         {
             _bookingService = bookingService;
@@ -57,6 +59,7 @@ namespace Zayna.API.Controllers
             _loyaltyService = loyaltyService;
             _clock = clock;
             _policy = policy;
+            _emailVerification = emailVerification;
             _logger = logger;
         }
 
@@ -99,6 +102,15 @@ namespace Zayna.API.Controllers
             var customer = await _customerRepository.FirstOrDefaultAsync(c => c.UserId == userId);
             if (customer == null)
                 return BadRequest(new { success = false, code = "NO_CUSTOMER_PROFILE", message = "Customer profile not found for the authenticated user." });
+
+            // Bookings trigger emails to this address, so it must belong to the person booking (Google accounts always do).
+            if (!await _emailVerification.IsVerifiedOrNotRequiredAsync(userId))
+                return StatusCode(StatusCodes.Status403Forbidden, new
+                {
+                    success = false,
+                    code = "EMAIL_NOT_VERIFIED",
+                    message = "Please verify your email address before booking. We sent you a link; you can request a new one from the banner at the top of the page."
+                });
 
             var paymentType = request.PaymentType ?? PaymentType.InPerson;
             if (!Enum.IsDefined(typeof(PaymentType), paymentType))

@@ -709,5 +709,17 @@
     "lastUpdated": "Last updated: {{date}}",
     "agreeNotice": "By continuing you agree to our <terms>Terms of Use</terms> and <privacy>Privacy Policy</privacy>.",
     "agreeCheckbox": "I agree to the <terms>Terms of Use</terms> and <privacy>Privacy Policy</privacy>."
+  },
+  "verify": {
+    "verifying": "Confirming your email address...",
+    "successTitle": "Email confirmed",
+    "success": "Thank you. Your email address is verified, so you can book appointments.",
+    "continue": "Continue",
+    "signIn": "Sign in",
+    "failedTitle": "This link did not work",
+    "failed": "The verification link is invalid or has expired. Sign in and use the banner at the top of the page to get a new one.",
+    "banner": "Please confirm your email address ({{email}}) using the link we sent you. You need a verified email to book.",
+    "resend": "Send the link again",
+    "resent": "If your email is not verified yet, we have sent you a new link."
   }
 }

@@ -285,6 +285,7 @@ builder.Services.AddScoped<IBookingService, BookingService>();
 builder.Services.AddScoped<IOtpService, OtpService>();
 builder.Services.AddScoped<PublicSalonService>();
 builder.Services.AddScoped<IPasswordService, PasswordService>();
+builder.Services.AddScoped<IEmailVerificationService, EmailVerificationService>();
 
 // Booking reminders (Notifications:RemindersEnabled=false turns it off). Runs in the API process: keep ONE API instance.
 builder.Services.AddHostedService<NotificationScheduler>();

@@ -17,6 +17,7 @@ import ForgotPassword from './components/auth/ForgotPassword';
 import ResetPassword from './components/auth/ResetPassword';
 import ChangePassword from './components/auth/ChangePassword';
 import LegalPage from './components/legal/LegalPage';
+import VerifyEmail from './components/auth/VerifyEmail';
 import WizardRegistration from './components/auth/WizardRegistration';
 import CustomerDashboard from './components/customer/Dashboard';
 import SalonList from './components/customer/SalonList';
@@ -61,6 +62,7 @@ function App() {
               <Route path="/login" element={<Login />} />
               <Route path="/register" element={<WizardRegistration />} />
               <Route path="/forgot-password" element={<ForgotPassword />} />
+              <Route path="/verify-email" element={<VerifyEmail />} />
               <Route path="/terms" element={<LegalPage doc="terms" />} />
               <Route path="/privacy" element={<LegalPage doc="privacy" />} />
               <Route path="/reset-password" element={<ResetPassword />} />

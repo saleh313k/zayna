@@ -235,6 +235,20 @@ namespace ZAYNA.Infrastructure.Services
                 Wrap(en, ar));
         }
 
+        public static EmailContent VerifyEmail(string? name, string link, int validHours)
+        {
+            var hours = validHours.ToString(CultureInfo.InvariantCulture);
+            var en = "<h2 style=\"margin:0 0 8px;font-size:18px\">Confirm your email address</h2>" +
+                     "<p style=\"margin:0 0 8px\">" + E(Greeting(name, false)) + " please confirm this email address to finish setting up your ZAYNA account.</p>" +
+                     Button(link, "Confirm my email") +
+                     "<p style=\"margin:0;color:#666\">This link works for " + hours + " hours. If you did not create a ZAYNA account, ignore this email.</p>";
+            var ar = "<h2 style=\"margin:0 0 8px;font-size:18px\">تأكيد بريدك الإلكتروني</h2>" +
+                     "<p style=\"margin:0 0 8px\">" + E(Greeting(name, true)) + " يرجى تأكيد هذا البريد الإلكتروني لإكمال إعداد حسابك في زينة.</p>" +
+                     Button(link, "تأكيد بريدي الإلكتروني") +
+                     "<p style=\"margin:0;color:#666\">يعمل هذا الرابط لمدة " + hours + " ساعة. إذا لم تنشئ حساباً في زينة فتجاهل هذه الرسالة.</p>";
+            return new EmailContent("Confirm your ZAYNA email | تأكيد بريدك الإلكتروني", Wrap(en, ar));
+        }
+
         public static EmailContent PasswordChanged(string? name)
         {
             var en = "<h2 style=\"margin:0 0 8px;font-size:18px\">Your password was changed</h2>" +
