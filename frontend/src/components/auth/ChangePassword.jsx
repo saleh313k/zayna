@@ -25,7 +25,9 @@ const ChangePassword = () => {
     }
     setBusy(true);
     try {
-      await authService.changePassword(current, password);
+      const result = await authService.changePassword(current, password);
+      // All older sessions ended when the password changed; keep this browser signed in with the fresh token.
+      if (result?.token) localStorage.setItem('token', result.token);
       toast.success(t('auth.passwordChanged', 'Your password has been changed.'));
       navigate('/profile', { replace: true });
     } catch (error) {

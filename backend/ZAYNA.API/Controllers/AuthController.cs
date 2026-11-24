@@ -219,7 +219,11 @@ namespace Zayna.API.Controllers
                 return Unauthorized();
 
             await _passwordService.ChangeAsync(userId, dto?.CurrentPassword, dto?.NewPassword);
-            return Ok(new { success = true, message = "Your password has been changed." });
+
+            // Every older session just ended (the password hash changed). Give THIS browser a fresh token so the person
+            // who changed their password stays signed in; any other session, including a stolen one, is signed out.
+            var token = await _authService.GenerateTokenAsync(userId);
+            return Ok(new { success = true, message = "Your password has been changed.", token });
         }
 
         [Authorize(Roles = "Customer")]
