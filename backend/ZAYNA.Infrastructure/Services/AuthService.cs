@@ -456,7 +456,7 @@ namespace Zayna.Infrastructure.Services
                 new Claim(ClaimTypes.Role, user.Role.ToString()),
                 new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
                 // Ends this session when the password changes (checked on every request in Program.cs).
-                new Claim(SessionBinding.ClaimType, SessionBinding.Fingerprint(user.PasswordHash))
+                new Claim(ZAYNA.Infrastructure.Services.SessionBinding.ClaimType, ZAYNA.Infrastructure.Services.SessionBinding.Fingerprint(user.PasswordHash))
             };
 
             var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSettings["SecretKey"]!));
