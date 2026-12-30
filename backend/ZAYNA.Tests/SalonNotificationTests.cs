@@ -120,6 +120,56 @@ public class SalonNotificationTests
     }
 
     [Fact]
+    public async Task The_owner_gets_an_in_app_notice_even_when_their_email_is_unverified()
+    {
+        OwnerExists(verified: false);
+        var booking = NewBooking();
+        await Sut().SendNewBookingToSalonAsync(booking);
+
+        _notifications.Verify(r => r.AddAsync(It.Is<Notification>(n =>
+            n.UserId == _ownerId &&
+            n.BookingId == booking.Id &&
+            n.Type == NotificationType.SalonNewBooking &&
+            n.Message!.Contains("Aisha") &&
+            n.Message.Contains("ZB-2001") &&
+            !n.Message.Contains(CustomerPhone) &&          // the in-app text never carries the phone or notes
+            !n.Message.Contains(CustomerNotes) &&
+            !string.IsNullOrEmpty(n.MessageAr))), Times.Once);
+        Assert.Empty(_sent);                                // ...and the email still waits for a verified address
+    }
+
+    [Fact]
+    public async Task A_customer_cancellation_creates_its_own_kind_of_notice_for_the_owner()
+    {
+        OwnerExists();
+        await Sut().SendBookingCancelledToSalonAsync(NewBooking());
+
+        _notifications.Verify(r => r.AddAsync(It.Is<Notification>(n =>
+            n.UserId == _ownerId && n.Type == NotificationType.SalonBookingCancelled && n.Message!.Contains("cancelled"))), Times.Once);
+        Assert.Single(_sent);
+    }
+
+    [Fact]
+    public async Task A_disabled_owner_gets_neither_notice_nor_email()
+    {
+        OwnerExists(active: false);
+        await Sut().SendNewBookingToSalonAsync(NewBooking());
+
+        _notifications.Verify(r => r.AddAsync(It.IsAny<Notification>()), Times.Never);
+        Assert.Empty(_sent);
+    }
+
+    [Fact]
+    public async Task A_failing_database_write_never_stops_the_email()
+    {
+        OwnerExists();
+        _notifications.Setup(r => r.AddAsync(It.IsAny<Notification>())).ThrowsAsync(new InvalidOperationException("DB down"));
+
+        await Sut().SendNewBookingToSalonAsync(NewBooking());   // must not throw
+        Assert.Single(_sent);
+    }
+
+    [Fact]
     public async Task A_missing_owner_record_is_tolerated()
     {
         _users.Setup(r => r.GetByIdAsync(_ownerId)).ReturnsAsync((User?)null);

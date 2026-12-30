@@ -99,6 +99,9 @@ namespace ZAYNA.Core.Enums
         BookingReminder = 2,
         BookingCancellation = 3,
         PaymentConfirmation = 4,
-        General = 5
+        General = 5,
+        // For salon owners (stored as an int column: adding members needs no migration)
+        SalonNewBooking = 6,
+        SalonBookingCancelled = 7
     }
 }

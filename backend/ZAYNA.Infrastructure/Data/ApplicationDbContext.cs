@@ -216,6 +216,10 @@ public class ApplicationDbContext : DbContext
                 .WithMany(b => b.Notifications)
                 .HasForeignKey(e => e.BookingId)
                 .OnDelete(DeleteBehavior.Cascade);
+
+            // "My notifications, newest first" and the unread badge are the hot queries.
+            // NOTE: this is a model change: generate the migration with `dotnet ef migrations add NotificationUserIndex`.
+            entity.HasIndex(e => new { e.UserId, e.CreatedAt });
         });
 
         // Review

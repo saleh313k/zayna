@@ -721,5 +721,13 @@
     "banner": "Please confirm your email address ({{email}}) using the link we sent you. You need a verified email to book.",
     "resend": "Send the link again",
     "resent": "If your email is not verified yet, we have sent you a new link."
+  },
+  "notifications": {
+    "title": "Notifications",
+    "open": "Notifications",
+    "empty": "No notifications yet.",
+    "markAllRead": "Mark all as read",
+    "unreadCount": "{{n}} unread",
+    "loadError": "Could not load notifications."
   }
 }
