@@ -81,6 +81,7 @@ namespace Zayna.Core.DTOs
         public UserRole Role { get; set; }
         public string Email { get; set; } = string.Empty;
         public string PhoneNumber { get; set; } = string.Empty;
+        public bool IsEmailVerified { get; set; }
     }
 
     public class SendOtpDto
@@ -95,6 +96,11 @@ namespace Zayna.Core.DTOs
         public string PhoneNumber { get; set; } = string.Empty;
         public string Code { get; set; } = string.Empty;    
         public OTPPurpose Purpose { get; set; }
+    }
+
+    public class VerifyEmailDto
+    {
+        public string Token { get; set; } = string.Empty;
     }
 
     public class ForgotPasswordDto

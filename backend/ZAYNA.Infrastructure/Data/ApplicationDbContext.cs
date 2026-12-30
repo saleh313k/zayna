@@ -63,6 +63,7 @@ public class ApplicationDbContext : DbContext
         modelBuilder.Entity<Salon>(entity =>
         {
             entity.HasKey(e => e.Id);
+            entity.Property(e => e.Rating).HasColumnType("decimal(18,2)");
             entity.HasOne(e => e.User)
                 .WithOne(u => u.Salon)
                 .HasForeignKey<Salon>(e => e.UserId)
@@ -103,10 +104,15 @@ public class ApplicationDbContext : DbContext
                 .HasForeignKey(e => e.SalonId)
                 .OnDelete(DeleteBehavior.Restrict);
             
+            // WithMany(b => b.Stylists): the relationship was previously declared as WithMany(), so EF created a second,
+            // always-NULL foreign key (shadow column Stylist.BranchId1) for the Branch.Stylists collection.
             entity.HasOne(e => e.Branch)
-                .WithMany()
+                .WithMany(b => b.Stylists)
                 .HasForeignKey(e => e.BranchId)
                 .OnDelete(DeleteBehavior.SetNull);
+
+            // Same column type EF already used by default (decimal(18,2)); stated explicitly to silence the model warning.
+            entity.Property(e => e.Rating).HasColumnType("decimal(18,2)");
         });
 
         // Service
@@ -170,6 +176,11 @@ public class ApplicationDbContext : DbContext
             entity.Property(e => e.TotalPrice).HasColumnType("decimal(18,3)");
             entity.HasIndex(e => e.BookingDate);
 
+            // Plain index on the foreign key, stated explicitly. Without it EF treats the composite index below as covering
+            // StylistId and drops this one, but that composite index is FILTERED (Status <> Cancelled), so it cannot serve
+            // queries that include cancelled bookings. `dotnet ef migrations add Check` revealed the difference.
+            entity.HasIndex(e => e.StylistId);
+
             // TotalAmount is only a convenience wrapper over TotalPrice. Persisting it created a second, 2-decimal
             // column whose value could overwrite the exact TotalPrice when a booking was read back.
             entity.Ignore(e => e.TotalAmount);
@@ -205,6 +216,10 @@ public class ApplicationDbContext : DbContext
                 .WithMany(b => b.Notifications)
                 .HasForeignKey(e => e.BookingId)
                 .OnDelete(DeleteBehavior.Cascade);
+
+            // "My notifications, newest first" and the unread badge are the hot queries.
+            // NOTE: this is a model change: generate the migration with `dotnet ef migrations add NotificationUserIndex`.
+            entity.HasIndex(e => new { e.UserId, e.CreatedAt });
         });
 
         // Review

@@ -82,7 +82,6 @@ namespace ZAYNA.API.Migrations
                         .HasColumnType("datetime2");
 
                     b.Property<string>("BookingNumber")
-                        .HasMaxLength(450)
                         .HasColumnType("nvarchar(450)");
 
                     b.Property<Guid>("BranchId")
@@ -326,6 +325,8 @@ namespace ZAYNA.API.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("BookingId");
+
+                    b.HasIndex("UserId", "CreatedAt");
 
                     b.ToTable("Notifications");
                 });
@@ -606,9 +607,6 @@ namespace ZAYNA.API.Migrations
                     b.Property<Guid?>("BranchId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<Guid?>("BranchId1")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
@@ -644,8 +642,6 @@ namespace ZAYNA.API.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("BranchId");
-
-                    b.HasIndex("BranchId1");
 
                     b.HasIndex("SalonId");
 
@@ -921,13 +917,9 @@ namespace ZAYNA.API.Migrations
             modelBuilder.Entity("ZAYNA.Core.Entities.Stylist", b =>
                 {
                     b.HasOne("ZAYNA.Core.Entities.Branch", "Branch")
-                        .WithMany()
+                        .WithMany("Stylists")
                         .HasForeignKey("BranchId")
                         .OnDelete(DeleteBehavior.SetNull);
-
-                    b.HasOne("ZAYNA.Core.Entities.Branch", null)
-                        .WithMany("Stylists")
-                        .HasForeignKey("BranchId1");
 
                     b.HasOne("ZAYNA.Core.Entities.Salon", "Salon")
                         .WithMany("Stylists")

@@ -7,18 +7,111 @@ namespace ZAYNA.Infrastructure.Services
         private readonly IRepository<Notification> _notificationRepository;
         private readonly ISmsService _smsService;
         private readonly IEmailService _emailService;
+        private readonly IRepository<User> _userRepository;
         private readonly ILogger<NotificationService> _logger;
 
         public NotificationService(
             IRepository<Notification> notificationRepository,
             ISmsService smsService,
             IEmailService emailService,
+            IRepository<User> userRepository,
             ILogger<NotificationService> logger)
         {
             _notificationRepository = notificationRepository;
             _smsService = smsService;
             _emailService = emailService;
+            _userRepository = userRepository;
             _logger = logger;
+        }
+
+        // The salon owner is the user who owns the salon (Salon.UserId).
+        //   * The IN-APP notice is always created for an active owner: only that signed-in owner can ever read it.
+        //   * The EMAIL carries the CUSTOMER's name, phone and notes, so it goes only to a VERIFIED owner address
+        //     (a mistyped, unverified address would leak them to a stranger).
+        // Every step is best-effort: a booking must never fail because a notification could not be delivered.
+        private async Task NotifySalonOwnerAsync(
+            Booking booking, NotificationType type,
+            string title, string titleAr, string message, string messageAr,
+            EmailTemplates.EmailContent email, string what)
+        {
+            User? owner;
+            try
+            {
+                var salon = booking.Salon;
+                owner = salon == null || salon.UserId == Guid.Empty ? null : await _userRepository.GetByIdAsync(salon.UserId);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Could not load the salon owner for booking {BookingId}: {What} notice not sent.", booking.Id, what);
+                return;
+            }
+
+            if (owner == null || !owner.IsActive)
+            {
+                _logger.LogWarning("No active owner for the salon of booking {BookingId}: {What} notice not sent.", booking.Id, what);
+                return;
+            }
+
+            try
+            {
+                await _notificationRepository.AddAsync(new Notification
+                {
+                    BookingId = booking.Id,
+                    UserId = owner.Id,
+                    Title = title,
+                    TitleAr = titleAr,
+                    Message = message,
+                    MessageAr = messageAr,
+                    Type = type
+                });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "The in-app {What} notice for booking {BookingId} failed.", what, booking.Id);
+            }
+
+            if (!owner.IsEmailVerified || string.IsNullOrWhiteSpace(owner.Email))
+            {
+                _logger.LogWarning("The owner of booking {BookingId} has no verified email: {What} email not sent.", booking.Id, what);
+                return;
+            }
+
+            try
+            {
+                var sent = await _emailService.SendEmailAsync(owner.Email, email.Subject, email.Html);
+                if (!sent)
+                    _logger.LogWarning("The {What} email for booking {BookingId} was not sent.", what, booking.Id);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "The {What} email for booking {BookingId} failed.", what, booking.Id);
+            }
+        }
+
+        public Task SendNewBookingToSalonAsync(Booking booking)
+        {
+            var m = BookingEmailModel.FromBooking(booking);
+            var when = $"{booking.BookingDate:dd/MM/yyyy} {booking.StartTime.ToString(@"hh\:mm")}";
+            var customer = string.IsNullOrWhiteSpace(m.CustomerName) ? "A customer" : m.CustomerName!.Trim();
+            var customerAr = string.IsNullOrWhiteSpace(m.CustomerName) ? "عميل" : m.CustomerName!.Trim();
+            return NotifySalonOwnerAsync(booking, NotificationType.SalonNewBooking,
+                "New booking", "حجز جديد",
+                $"{customer} booked {m.ServiceName} on {when} (#{m.BookingNumber})" + (m.NeedsConfirmation ? ". Please confirm it." : "."),
+                $"حجز {customerAr} خدمة {(string.IsNullOrWhiteSpace(m.ServiceNameAr) ? m.ServiceName : m.ServiceNameAr)} بتاريخ {when} (#{m.BookingNumber})" + (m.NeedsConfirmation ? ". يرجى تأكيده." : "."),
+                EmailTemplates.NewBookingForSalon(m), "new-booking");
+        }
+
+        public Task SendBookingCancelledToSalonAsync(Booking booking)
+        {
+            var m = BookingEmailModel.FromBooking(booking);
+            var when = $"{booking.BookingDate:dd/MM/yyyy} {booking.StartTime.ToString(@"hh\:mm")}";
+            var customer = string.IsNullOrWhiteSpace(m.CustomerName) ? "The customer" : m.CustomerName!.Trim();
+            var customerAr = string.IsNullOrWhiteSpace(m.CustomerName) ? "العميل" : m.CustomerName!.Trim();
+            return NotifySalonOwnerAsync(booking, NotificationType.SalonBookingCancelled,
+                "Booking cancelled by the customer", "ألغى العميل الحجز",
+                $"{customer} cancelled booking #{m.BookingNumber} ({when}). The time is free again.",
+                $"ألغى {customerAr} الحجز #{m.BookingNumber} ({when}). أصبح الوقت متاحاً من جديد.",
+                EmailTemplates.BookingCancelledForSalon(m), "cancellation");
         }
 
         // SMS is an optional channel: skipped when the customer has no phone number (Google / email sign-ups).

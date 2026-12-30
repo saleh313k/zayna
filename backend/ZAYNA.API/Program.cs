@@ -176,13 +176,22 @@ builder.Services.AddAuthentication(options =>
             }
 
             var db = ctx.HttpContext.RequestServices.GetRequiredService<ApplicationDbContext>();
-            var isActive = await db.Users.AsNoTracking()
+            var current = await db.Users.AsNoTracking()
                 .Where(u => u.Id == userId)
-                .Select(u => (bool?)u.IsActive)
+                .Select(u => new { u.IsActive, u.PasswordHash })
                 .FirstOrDefaultAsync();
 
-            if (isActive != true)
+            if (current == null || !current.IsActive)
+            {
                 ctx.Fail("User is disabled or no longer exists.");
+                return;
+            }
+
+            // A password reset/change (or Google claiming an unverified account) ends every older session.
+            // Tokens issued before this check existed carry no fingerprint and are rejected: those users sign in once more.
+            var fingerprint = ctx.Principal?.FindFirst(SessionBinding.ClaimType)?.Value;
+            if (!SessionBinding.Matches(fingerprint, current.PasswordHash))
+                ctx.Fail("Session ended: please sign in again.");
         }
     };
 });
@@ -285,6 +294,7 @@ builder.Services.AddScoped<IBookingService, BookingService>();
 builder.Services.AddScoped<IOtpService, OtpService>();
 builder.Services.AddScoped<PublicSalonService>();
 builder.Services.AddScoped<IPasswordService, PasswordService>();
+builder.Services.AddScoped<IEmailVerificationService, EmailVerificationService>();
 
 // Booking reminders (Notifications:RemindersEnabled=false turns it off). Runs in the API process: keep ONE API instance.
 builder.Services.AddHostedService<NotificationScheduler>();

@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../contexts/AuthContext';
 import LanguageSwitcher from './LanguageSwitcher';
 import MainMenu from './MainMenu';
+import NotificationBell from './NotificationBell';
 import { FiUser, FiLogOut, FiCalendar, FiMenu, FiX } from 'react-icons/fi';
 import Logo from '@/assets/img/logo.png';
 
@@ -93,6 +94,7 @@ const Navbar = () => {
               )}
               {user && (
                 <>
+                  <NotificationBell />
                   <div className='flex justify-center relative group inline-block  ltr:ml-4 rtl:mr-4'>
                     <button
                       className="text-2xl text-text"

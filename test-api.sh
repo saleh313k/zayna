@@ -1,110 +1,50 @@
-# ============================================
-# test-api.sh - API Testing Script
-# ============================================
+#!/usr/bin/env bash
+# =============================================================================
+# test-api.sh - smoke test of a RUNNING ZAYNA API (read-only)
+#
+# It only reads: it never sends an email or SMS and never creates or changes data, so it is safe to run against production.
+# Usage:  ./test-api.sh [BASE_URL]        default http://localhost:5000        production: https://your-domain
+# Exit code 0 = every check passed.
+# =============================================================================
+set -u
+BASE="${1:-http://localhost:5000}"
+BASE="${BASE%/}"
+failures=0
 
-#!/bin/bash
-# Quick API tests
+# fetch NAME URL EXPECTED_HTTP_STATUS [TEXT_THAT_MUST_APPEAR_IN_THE_BODY]
+fetch() {
+  local name="$1" url="$2" want="$3" needle="${4:-}" out code body
+  if ! out="$(curl -sS -m 15 -w '\n%{http_code}' "$url" 2>&1)"; then
+    echo "FAIL  $name - cannot connect to $url"; failures=$((failures + 1)); return
+  fi
+  code="${out##*$'\n'}"
+  body="${out%$'\n'*}"
+  if [ "$code" != "$want" ]; then
+    echo "FAIL  $name - HTTP $code (expected $want)"; failures=$((failures + 1)); return
+  fi
+  if [ -n "$needle" ] && ! printf '%s' "$body" | grep -q -- "$needle"; then
+    echo "FAIL  $name - the response does not contain: $needle"; failures=$((failures + 1)); return
+  fi
+  echo "ok    $name"
+}
 
-API_URL="http://localhost:5000/api"
+echo "ZAYNA API smoke test: $BASE"
+fetch "liveness  /health/live"                        "$BASE/health/live"          200
+fetch "readiness /health/ready (database reachable)"  "$BASE/health/ready"         200
+fetch "public salon list /api/catalog/salons"         "$BASE/api/catalog/salons"   200 '"success":true'
+fetch "profile needs a sign-in (401 without token)"   "$BASE/api/customer/me"      401
+fetch "admin area needs a sign-in (401 without token)" "$BASE/api/admin/reviews"   401
+fetch "notifications need a sign-in (401 without token)" "$BASE/api/notifications" 401
 
-echo "🧪 Testing ZAYNA API"
-echo "==================="
-echo ""
+case "$BASE" in
+  http://localhost*|http://127.0.0.1*) ;;   # Swagger is expected in local development only
+  *) fetch "Swagger is NOT exposed" "$BASE/swagger/index.html" 404 ;;
+esac
 
-# Test health
-echo "1. Testing API health..."
-curl -s "$API_URL/salon" > /dev/null && echo "✓ API is responding" || echo "❌ API is not responding"
-echo ""
-
-# Test sending OTP
-echo "2. Testing OTP send..."
-RESPONSE=$(curl -s -X POST "$API_URL/auth/send-otp" \
-  -H "Content-Type: application/json" \
-  -d '{"phoneNumber": "+96899999999", "purpose": "Login"}')
-
-if echo "$RESPONSE" | grep -q "success\|sent"; then
-    echo "✓ OTP send working"
+echo
+if [ "$failures" -eq 0 ]; then
+  echo "All checks passed."
 else
-    echo "❌ OTP send failed"
+  echo "$failures check(s) FAILED."
+  exit 1
 fi
-echo ""
-
-# Test getting salons
-echo "3. Testing salon list..."
-SALONS=$(curl -s "$API_URL/salon")
-if [ ! -z "$SALONS" ]; then
-    echo "✓ Salon list working"
-else
-    echo "❌ Salon list failed"
-fi
-echo ""
-
-# Test Swagger
-echo "4. Testing Swagger documentation..."
-curl -s "http://localhost:5000/swagger" > /dev/null && echo "✓ Swagger available" || echo "❌ Swagger not available"
-echo ""
-
-echo "==================="
-echo "✓ API Tests Complete"
-echo ""
-echo "Full API documentation: http://localhost:5000/swagger"
-
-# ============================================
-# deploy-prod.sh - Production Deployment Script
-# ============================================
-
-#!/bin/bash
-# Production deployment script
-
-echo "🚀 ZAYNA Production Deployment"
-echo "=============================="
-echo ""
-
-# Check if on production branch
-BRANCH=$(git rev-parse --abbrev-ref HEAD)
-if [ "$BRANCH" != "main" ] && [ "$BRANCH" != "master" ]; then
-    echo "❌ Not on main/master branch. Switch before deploying."
-    exit 1
-fi
-
-echo "Building production images..."
-
-# Build backend
-cd Backend
-dotnet publish -c Release -o ./publish
-docker build -t zayna-backend:latest .
-cd ..
-
-# Build frontend
-cd Frontend
-npm run build
-docker build -t zayna-frontend:latest .
-cd ..
-
-echo "✓ Images built"
-echo ""
-
-# Tag images
-echo "Tagging images..."
-docker tag zayna-backend:latest registry.zayna.om/backend:latest
-docker tag zayna-frontend:latest registry.zayna.om/frontend:latest
-
-echo "✓ Images tagged"
-echo ""
-
-# Push to registry
-echo "Pushing to registry..."
-docker push registry.zayna.om/backend:latest
-docker push registry.zayna.om/frontend:latest
-
-echo "✓ Images pushed"
-echo ""
-
-echo "=============================="
-echo "✓ Deployment Complete!"
-echo ""
-echo "Next steps:"
-echo "  1. SSH to production server"
-echo "  2. Pull latest images"
-echo "  3. Run: docker-compose -f docker-compose.prod.yml up -d"
-echo ""

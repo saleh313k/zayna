@@ -16,6 +16,8 @@ import Login from './components/auth/Login';
 import ForgotPassword from './components/auth/ForgotPassword';
 import ResetPassword from './components/auth/ResetPassword';
 import ChangePassword from './components/auth/ChangePassword';
+import LegalPage from './components/legal/LegalPage';
+import VerifyEmail from './components/auth/VerifyEmail';
 import WizardRegistration from './components/auth/WizardRegistration';
 import CustomerDashboard from './components/customer/Dashboard';
 import SalonList from './components/customer/SalonList';
@@ -33,6 +35,7 @@ import Reports from './components/admin/Reports';
 import Users from './components/admin/Users';
 import SalonApprovals from './components/admin/SalonApprovals';
 import AdminBookings from './components/admin/Bookings';
+import AdminReviews from './components/admin/AdminReviews';
 import ComingSoon from './components/common/ComingSoon';
 import Footer from './components/common/Footer.tsx';
 import Home from './components/common/Home.jsx';
@@ -59,6 +62,9 @@ function App() {
               <Route path="/login" element={<Login />} />
               <Route path="/register" element={<WizardRegistration />} />
               <Route path="/forgot-password" element={<ForgotPassword />} />
+              <Route path="/verify-email" element={<VerifyEmail />} />
+              <Route path="/terms" element={<LegalPage doc="terms" />} />
+              <Route path="/privacy" element={<LegalPage doc="privacy" />} />
               <Route path="/reset-password" element={<ResetPassword />} />
               <Route path="/salons" element={<SalonList />} />
               <Route path="/salons/:city/:slug" element={<SalonDetail />} />
@@ -140,6 +146,7 @@ function App() {
                 <Route path="/admin/salons" element={<SalonApprovals />} />
                 <Route path="/admin/users" element={<Users />} />
                 <Route path="/admin/bookings" element={<AdminBookings />} />
+                <Route path="/admin/reviews" element={<AdminReviews />} />
                 <Route path="/admin/reports" element={<Reports />} />
                 <Route path="/admin/settings" element={<ComingSoon />} />
               </Route>

@@ -248,6 +248,32 @@ docker compose -f docker-compose.prod.yml exec db sh -c '/opt/mssql-tools18/bin/
 
 ---
 
+Replace the paragraph that starts "**Test your restores.**" with:
+
+---
+**Test your backups without touching live data (do this weekly)**
+
+```bash
+deploy/scripts/verify-backup.sh          # checks the newest backup; or pass a file: verify-backup.sh backups/<file>.bak.gz
+```
+
+It restores the backup into a **temporary** database, runs `DBCC CHECKDB` on it, compares row counts with the live
+database, and drops the temporary database again. The live database is never touched and the app keeps running. Exit
+code 0 means this backup is usable; anything else means do NOT trust it. It needs free disk space about the size of the
+database. Weekly via cron, after the nightly backup (`crontab -e`):
+
+```
+30 3 * * 0 /opt/zayna/deploy/scripts/verify-backup.sh >> /var/log/zayna-verify.log 2>&1
+```
+
+**Disaster recovery on a NEW server.** Prepare the server as in sections 5-8, run `deploy/scripts/init-db.sh` (creates
+the empty database and the application's login), copy the backup file into `backups/`, then run
+`deploy/scripts/restore.sh backups/<file>.bak.gz`. The script re-links the application's database user to the new
+server's login (a restored backup otherwise leaves that user "orphaned" and the app cannot sign in to the database). If
+the restore itself fails, it puts the database back into normal mode, leaves the app stopped and tells you what to do.
+Practise this once on a scratch server before you need it.
+---
+
 ## 11. Updating and rolling back
 
 ### Update
@@ -368,13 +394,20 @@ window, horizon, auto-confirm) can be added as `Booking__MinLeadMinutes`, `Booki
 
 **Not verified (no Docker, no server, no NuGet access where this was prepared):**
 
-* The Docker images were never built and the stack never started. Expect to fix small things on the first run.
-* The `sqlcmd` commands in the scripts (database creation, backup, restore) were not executed against a real SQL
-  Server; the tool path (`/opt/mssql-tools18`) is that of the `2022-latest` image.
-* The API's new maintenance commands (`--pending`, `--migrate`), the health endpoints, the forwarded-header and JSON-log
-  setup were written but never compiled or run.
-* Automatic HTTPS needs real DNS and open ports; it could not be tried.
-* The CI workflow has never run on GitHub.
+- "Email/SMS provider (no booking confirmations or password reset), online payment provider (disabled)." with:
+  "SMS provider and online payment provider (both disabled). Email works through any SMTP provider: set the `SMTP_*`
+  values in `.env` and add SPF/DKIM DNS records for your sender domain, or confirmations and password-reset emails will
+  land in spam."
+- "Legal pages (terms, privacy policy) and, for Oman, the business and data-protection obligations." with:
+  "The Terms and Privacy pages are DRAFTS (`frontend/src/components/legal/legalContent.js`): have an Omani lawyer review
+  them and confirm your business and data-protection obligations."
+- "The API's new maintenance commands (`--pending`, `--migrate`), the health endpoints, the forwarded-header and JSON-log
+  setup were written but never compiled or run." with:
+  "The API (including `--pending` / `--migrate`, the health endpoints, forwarded headers) has since been compiled and run
+  locally by the owner, but never inside the Docker image behind Caddy."
+- Add: "The backup scripts (`backup.sh`, `restore.sh`, `verify-backup.sh`) and `test-api.sh` were exercised against a
+  simulated database (a fake `docker` command: control flow, generated SQL and failure handling were checked), never
+  against a real SQL Server. Run `deploy/scripts/verify-backup.sh` once on the real server to prove the restore path."
 
 **Still missing for a complete production setup:**
 

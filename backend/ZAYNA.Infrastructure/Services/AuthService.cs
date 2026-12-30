@@ -442,7 +442,8 @@ namespace Zayna.Infrastructure.Services
                 Role = user.Role,
                 FullName = user.FullName,
                 Email = user.Email ?? string.Empty,
-                PhoneNumber = user.PhoneNumber ?? string.Empty
+                PhoneNumber = user.PhoneNumber ?? string.Empty,
+                IsEmailVerified = user.IsEmailVerified
             });
         }
 
@@ -453,7 +454,9 @@ namespace Zayna.Infrastructure.Services
             {
                 new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
                 new Claim(ClaimTypes.Role, user.Role.ToString()),
-                new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
+                new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
+                // Ends this session when the password changes (checked on every request in Program.cs).
+                new Claim(ZAYNA.Infrastructure.Services.SessionBinding.ClaimType, ZAYNA.Infrastructure.Services.SessionBinding.Fingerprint(user.PasswordHash))
             };
 
             var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSettings["SecretKey"]!));

@@ -47,6 +47,17 @@ export const authService = {
   },
 
   // Password recovery. forgotPassword always resolves the same way (the server never reveals whether an email exists).
+  // Email verification: the token comes from the emailed link (URL fragment).
+  verifyEmail: async (token) => {
+    const response = await api.post('/auth/verify-email', { token });
+    return response.data;
+  },
+
+  resendVerification: async () => {
+    const response = await api.post('/auth/resend-verification');
+    return response.data;
+  },
+
   forgotPassword: async (email) => {
     const response = await api.post('/auth/forgot-password', { email });
     return response.data;
