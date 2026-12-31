@@ -10,6 +10,7 @@ import { toast } from 'react-toastify';
 import Layout from '../common/Layout';
 import { Link } from 'react-router-dom';
 import { FiUser, FiMail, FiPhone, FiStar, FiLock, FiBell } from 'react-icons/fi';
+import { apiError } from '../../utils/apiError';
 import { customerService } from '../../services/customerService';
 import AccountData from './AccountData';
 
@@ -21,9 +22,11 @@ const Profile = () => {
   const [editing, setEditing] = useState(false);
   const [fullName, setFullName] = useState('');
   const [saving, setSaving] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
+    setLoadError(false);
     (async () => {
       try {
         const data = await customerService.getProfile();
@@ -38,7 +41,7 @@ const Profile = () => {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [attempt]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -55,7 +58,7 @@ const Profile = () => {
       toast.success(t('customer.profileSaved', 'Profile updated.'));
       setEditing(false);
     } catch (error) {
-      toast.error(error.response?.data?.message || t('common.error'));
+      toast.error(apiError(t, error));
     } finally {
       setSaving(false);
     }
@@ -78,6 +81,9 @@ const Profile = () => {
           <p className="text-center text-gray-700" role="alert">
             {t('customer.profileLoadFailed', 'We could not load your profile. Please try again.')}
           </p>
+          <div className="text-center mt-4">
+            <button type="button" className="btn-outline" onClick={() => setAttempt((n) => n + 1)}>{t('admin.retry')}</button>
+          </div>
         </div>
       </Layout>
     );

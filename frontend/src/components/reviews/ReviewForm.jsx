@@ -5,6 +5,7 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
+import { apiError } from '../../utils/apiError';
 import { reviewService } from '../../services/reviewService';
 import { StarDisplay, StarInput } from './StarRating';
 
@@ -54,7 +55,7 @@ const ReviewForm = ({ bookingId }) => {
           if (data.reviewed) setExisting(data.review);
         } catch { /* keep the form */ }
       } else {
-        toast.error(error.response?.data?.message || t('common.error'));
+        toast.error(apiError(t, error));
       }
     } finally {
       setBusy(false);

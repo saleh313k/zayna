@@ -5,7 +5,7 @@
 // Admin is configured by the operator and Stylists are added by their salon owner.
 // ============================================
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
 import Logo from '@/assets/img/logo.png';
@@ -15,15 +15,20 @@ import GoogleSignIn from './GoogleSignIn';
 import LegalConsentNotice from '../legal/LegalConsentNotice';
 import EmailAuthForm from './EmailAuthForm';
 import { homeForRole } from './Login';
+import { safePath } from '../../utils/safePath';
+import { apiError } from '../../utils/apiError';
 
 const emptySalon = { salonName: '', salonNameAr: '', contactPhone: '', city: '', addressLine: '' };
 
 const WizardRegistration = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const location = useLocation();
+  const destination = safePath(location.state?.from);
   const { user, loading, registerSalon } = useAuth();
 
-  const [role, setRole] = useState(null); // ROLES.CUSTOMER | ROLES.SALON
+  // Someone who was on the way to book is registering as a customer.
+  const [role, setRole] = useState(destination?.startsWith('/book') ? ROLES.CUSTOMER : null); // ROLES.CUSTOMER | ROLES.SALON
   const [step, setStep] = useState(1);
   const [salon, setSalon] = useState(emptySalon);
   const [submitting, setSubmitting] = useState(false);
@@ -45,7 +50,7 @@ const WizardRegistration = () => {
       await registerSalon(salon);
       setDone('salon');
     } catch (error) {
-      toast.error(error.response?.data?.message || t('common.error'));
+      toast.error(apiError(t, error));
     } finally {
       setSubmitting(false);
     }
@@ -121,9 +126,9 @@ const WizardRegistration = () => {
         </p>
         <button
           className="btn-primary"
-          onClick={() => navigate(done === 'salon' ? '/salon/dashboard' : '/dashboard', { replace: true })}
+          onClick={() => navigate(done === 'salon' ? '/salon/dashboard' : destination || '/dashboard', { replace: true })}
         >
-          {t('registration.goDashboard', 'Go to my dashboard')}
+          {done === 'customer' && destination ? t('wizard.next') : t('registration.goDashboard', 'Go to my dashboard')}
         </button>
       </div>
     );

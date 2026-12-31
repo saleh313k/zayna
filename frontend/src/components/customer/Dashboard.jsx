@@ -15,6 +15,7 @@ const CustomerDashboard = () => {
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
+  const [pastShown, setPastShown] = useState(10);
 
   const load = useCallback(async () => {
     setError(false);
@@ -62,6 +63,8 @@ const CustomerDashboard = () => {
           </div>
         )}
 
+        {/* Never say "no bookings" when they simply failed to load. */}
+        {!(error && bookings.length === 0) && (<>
         {/* Upcoming */}
         <div className="mb-8">
           <h2 className="text-2xl font-semibold mb-4">{t('customer.upcomingBookings')}</h2>
@@ -80,10 +83,10 @@ const CustomerDashboard = () => {
                     {badge(b.status)}
                   </div>
                   <div className="space-y-2 text-sm text-gray-600 mb-4">
-                    <div className="flex items-center"><FiCalendar className="mr-2 rtl:mr-0 rtl:ml-2" />{formatBookingDate(b.bookingDate, lang)}</div>
-                    <div className="flex items-center"><FiClock className="mr-2 rtl:mr-0 rtl:ml-2" />{b.startTime} - {b.endTime}</div>
-                    <div className="flex items-center"><FiMapPin className="mr-2 rtl:mr-0 rtl:ml-2" />{localized(lang, b.branch.name, b.branch.nameAr)}</div>
-                    <div className="flex items-center"><FiStar className="mr-2 rtl:mr-0 rtl:ml-2" />{localized(lang, b.stylist.name, b.stylist.nameAr)} - {localized(lang, b.service.name, b.service.nameAr)}</div>
+                    <div className="flex items-center"><FiCalendar className="me-2 shrink-0" />{formatBookingDate(b.bookingDate, lang)}</div>
+                    <div className="flex items-center"><FiClock className="me-2 shrink-0" />{b.startTime} - {b.endTime}</div>
+                    <div className="flex items-center"><FiMapPin className="me-2 shrink-0" />{localized(lang, b.branch.name, b.branch.nameAr)}</div>
+                    <div className="flex items-center"><FiStar className="me-2 shrink-0" />{localized(lang, b.stylist.name, b.stylist.nameAr)} - {localized(lang, b.service.name, b.service.nameAr)}</div>
                   </div>
                   <div className="border-t pt-4 flex justify-between items-center">
                     <span className="font-semibold text-primary text-lg">{formatMoney(b.totalAmount)}</span>
@@ -102,13 +105,13 @@ const CustomerDashboard = () => {
             <div className="card text-center py-8"><p className="text-gray-500">{t('customer.noPast', 'No past bookings yet.')}</p></div>
           ) : (
             <div className="card space-y-4">
-              {past.slice(0, 10).map((b) => (
+              {past.slice(0, pastShown).map((b) => (
                 <Link key={b.id} to={`/booking/${b.id}`} className="flex items-center justify-between border-b pb-4 last:border-b-0 last:pb-0 hover:bg-gray-50 -mx-2 px-2 rounded">
                   <div className="flex-1">
                     <h4 className="font-semibold">{localized(lang, b.salon.name, b.salon.nameAr)}</h4>
                     <p className="text-sm text-gray-600">{formatBookingDate(b.bookingDate, lang)} - {b.startTime}</p>
                   </div>
-                  <div className="text-right rtl:text-left space-y-1">
+                  <div className="text-end space-y-1">
                     <p className="font-semibold text-primary">{formatMoney(b.totalAmount)}</p>
                     {badge(b.status)}
                   </div>
@@ -116,7 +119,13 @@ const CustomerDashboard = () => {
               ))}
             </div>
           )}
+          {past.length > pastShown && (
+            <div className="text-center mt-4">
+              <button type="button" className="btn-outline" onClick={() => setPastShown((n) => n + 10)}>{t('customer.showMore')}</button>
+            </div>
+          )}
         </div>
+        </>)}
       </div>
     </Layout>
   );
