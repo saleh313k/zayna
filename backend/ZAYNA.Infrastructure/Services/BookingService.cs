@@ -125,6 +125,59 @@ namespace ZAYNA.Infrastructure.Services
         }
 
         // =====================================================================
+        // RESCHEDULE (atomic)
+        // =====================================================================
+        public async Task<bool> RescheduleBookingAsync(Guid bookingId, DateTime newDate, TimeSpan newStart)
+        {
+            var date = newDate.Date;
+            await using var tx = await _context.Database.BeginTransactionAsync();
+
+            var booking = await _context.Bookings.FirstOrDefaultAsync(b => b.Id == bookingId);
+            if (booking == null) return false;
+
+            // Same lock as CreateBookingAsync, for the target stylist and day.
+            var resource = $"zayna:booking:{booking.StylistId:N}:{date:yyyyMMdd}";
+            try
+            {
+                await _context.Database.ExecuteSqlInterpolatedAsync($@"
+                    DECLARE @r int;
+                    EXEC @r = sp_getapplock @Resource = {resource}, @LockMode = 'Exclusive', @LockOwner = 'Transaction', @LockTimeout = 10000;
+                    IF @r < 0 THROW 51000, 'Could not acquire the booking lock.', 1;");
+            }
+            catch (SqlException ex) when (ex.Number == AppLockFailedNumber)
+            {
+                throw new AppException("BOOKING_BUSY", "This stylist is being booked right now. Please try again.", 503);
+            }
+
+            if (booking.Status != BookingStatus.Pending && booking.Status != BookingStatus.Confirmed)
+                throw new AppException("BOOKING_NOT_RESCHEDULABLE", "Only pending or confirmed bookings can be moved.", 409);
+            if (booking.BookingDate.Date + booking.StartTime - _clock.LocalNow < TimeSpan.FromHours(_policy.CancellationCutoffHours))
+                throw new AppException("RESCHEDULE_TOO_LATE", "It is too close to the appointment to move it.", 409);
+
+            var slots = await GetSlotsAsync(booking.StylistId, booking.ServiceId, date, booking.Id);
+            if (!slots.Contains(newStart))
+                throw new AppException("SLOT_UNAVAILABLE", "The selected time is not available.", 409);
+
+            var duration = booking.EndTime - booking.StartTime;
+            var currentDuration = await _context.Services.Where(s => s.Id == booking.ServiceId)
+                .Select(s => s.DurationMinutes).FirstOrDefaultAsync();
+            if (currentDuration > 0) duration = TimeSpan.FromMinutes(currentDuration);
+
+            booking.BookingDate = date;
+            booking.StartTime = newStart;
+            booking.EndTime = newStart + duration;
+            booking.Status = _policy.AutoConfirm ? BookingStatus.Confirmed : BookingStatus.Pending;
+            booking.UpdatedAt = DateTime.UtcNow;
+            try { await _context.SaveChangesAsync(); }
+            catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: 2601 or 2627 })
+            {
+                throw new AppException("SLOT_UNAVAILABLE", "The selected time is not available.", 409);
+            }
+            await tx.CommitAsync();
+            return true;
+        }
+
+        // =====================================================================
         // READ
         // =====================================================================
         public async Task<Booking?> GetBookingByIdAsync(Guid id)
@@ -236,7 +289,11 @@ namespace ZAYNA.Infrastructure.Services
         // =====================================================================
         // AVAILABILITY
         // =====================================================================
-        public async Task<IEnumerable<TimeSpan>> GetAvailableTimeSlotsAsync(Guid stylistId, Guid serviceId, DateTime date)
+        public Task<IEnumerable<TimeSpan>> GetAvailableTimeSlotsAsync(Guid stylistId, Guid serviceId, DateTime date)
+            => GetSlotsAsync(stylistId, serviceId, date, ignoreBookingId: null);
+
+        /// <summary>ignoreBookingId: a booking being moved must not block its own new time.</summary>
+        private async Task<IEnumerable<TimeSpan>> GetSlotsAsync(Guid stylistId, Guid serviceId, DateTime date, Guid? ignoreBookingId)
         {
             var slots = new List<TimeSpan>();
             var requestedDate = date.Date;
@@ -279,7 +336,8 @@ namespace ZAYNA.Infrastructure.Services
             var existing = await _context.Bookings.AsNoTracking()
                 .Where(b => b.StylistId == stylistId &&
                             b.BookingDate.Date == requestedDate &&
-                            b.Status != BookingStatus.Cancelled)
+                            b.Status != BookingStatus.Cancelled &&
+                            b.Id != ignoreBookingId)
                 .Select(b => new { b.StartTime, b.EndTime })
                 .ToListAsync();
 

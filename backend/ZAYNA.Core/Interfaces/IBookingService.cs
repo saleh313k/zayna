@@ -25,6 +25,12 @@ namespace ZAYNA.Core.Interfaces
         /// <summary>Applies a status change if it is a valid transition. Throws AppException (409) otherwise.</summary>
         Task<bool> UpdateBookingStatusAsync(Guid bookingId, BookingStatus status);
 
+        /// <summary>
+        /// Moves a pending or confirmed booking (same service and stylist) atomically. The customer cancellation notice
+        /// applies. Throws AppException (409) if the new time is not free. Returns false if not found.
+        /// </summary>
+        Task<bool> RescheduleBookingAsync(Guid bookingId, DateTime newDate, TimeSpan newStart);
+
         Task<IEnumerable<TimeSpan>> GetAvailableTimeSlotsAsync(Guid stylistId, Guid serviceId, DateTime date);
     }
 }
