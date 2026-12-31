@@ -185,7 +185,8 @@
     "website": "Website",
     "workingHours": "Opening hours",
     "ratingLabel": "Rated {{rating}} out of 5",
-    "reviewCount": "Reviews: {{n}}"
+    "reviewCount": "Reviews: {{n}}",
+    "pageTitle": "{{name}} | Salon on ZAYNA"
   },
   "stylist": {
     "dashboard": "Stylist Dashboard",

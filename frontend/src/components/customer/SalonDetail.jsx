@@ -290,7 +290,8 @@ const SalonDetail = () => {
   const salonSlug  = toSlug(salon.name);
   const salonCity  = city || salon.city || 'oman';
   const canonical  = buildCanonical(salonCity, salonSlug);
-  const pageTitle  = `${salon.name} | ${salonCity} Salon | Book Online`;
+  const displayName = i18n.language?.startsWith('ar') && salon.nameAr ? salon.nameAr : salon.name;
+  const pageTitle  = t('salon.pageTitle', { name: displayName });
   const metaDesc   = buildMetaDesc(salon);
 
   const parsedHours = parseOpeningHours(salon.openingHours);
