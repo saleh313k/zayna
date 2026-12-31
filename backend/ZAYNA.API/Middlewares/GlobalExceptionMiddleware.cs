@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Zayna.Core.Exceptions;
 
 namespace ZAYNA.API.Middlewares
@@ -27,6 +28,14 @@ namespace ZAYNA.API.Middlewares
                 context.Response.StatusCode = ex.StatusCode;
                 context.Response.ContentType = "application/json";
                 await context.Response.WriteAsJsonAsync(new { success = false, code = ex.Code, message = ex.Message, traceId = context.TraceIdentifier });
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                _logger.LogWarning("Concurrent update rejected for {Method} {Path}. TraceId: {TraceId}", context.Request.Method, context.Request.Path, context.TraceIdentifier);
+                if (context.Response.HasStarted) throw;
+                context.Response.Clear();
+                context.Response.StatusCode = StatusCodes.Status409Conflict;
+                await context.Response.WriteAsJsonAsync(new { success = false, code = "CONCURRENT_UPDATE", message = "This record was just changed by someone else. Please refresh and try again.", traceId = context.TraceIdentifier });
             }
             catch (Exception ex)
             {

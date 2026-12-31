@@ -8,7 +8,8 @@ namespace ZAYNA.Infrastructure.Services
 {
     public class BookingService : IBookingService
     {
-        private const int AppLockFailedNumber = 51000;
+        /// <summary>Loyalty points for one completed appointment.</summary>
+        public const int PointsPerCompletedBooking = 10;
 
         // Valid status changes. Anything not listed (including every change out of a final state) is rejected.
         private static readonly Dictionary<BookingStatus, BookingStatus[]> AllowedTransitions = new()
@@ -62,20 +63,7 @@ namespace ZAYNA.Infrastructure.Services
 
             // One booking at a time per stylist per day: concurrent requests for the same stylist/day queue
             // here, so the availability re-check below sees every booking committed before ours.
-            // The lock is transaction-scoped and released automatically on commit/rollback.
-            var resource = $"zayna:booking:{booking.StylistId:N}:{date:yyyyMMdd}";
-            try
-            {
-                await _context.Database.ExecuteSqlInterpolatedAsync($@"
-                    DECLARE @r int;
-                    EXEC @r = sp_getapplock @Resource = {resource}, @LockMode = 'Exclusive', @LockOwner = 'Transaction', @LockTimeout = 10000;
-                    IF @r < 0 THROW 51000, 'Could not acquire the booking lock.', 1;");
-            }
-            catch (SqlException ex) when (ex.Number == AppLockFailedNumber)
-            {
-                throw new AppException("BOOKING_BUSY",
-                    "This stylist is being booked by other customers right now. Please try again in a moment.", 503);
-            }
+            await BookingLock.AcquireAsync(_context, booking.StylistId, date);
 
             var slots = await GetAvailableTimeSlotsAsync(booking.StylistId, booking.ServiceId, date);
             if (!slots.Contains(booking.StartTime))
@@ -229,14 +217,121 @@ namespace ZAYNA.Infrastructure.Services
 
             booking.Status = status;
             booking.UpdatedAt = DateTime.UtcNow;
+            if (status != BookingStatus.Completed)
+            {
+                await _context.SaveChangesAsync();
+                return true;
+            }
+
+            // Completing and awarding points succeed or fail together. The status is a concurrency token, so only one
+            // request can complete a booking; the database does the addition, so two bookings completed at the same
+            // moment cannot overwrite each other's points.
+            await using var tx = await _context.Database.BeginTransactionAsync();
             await _context.SaveChangesAsync();
+            await _context.Customers
+                .Where(c => c.Id == booking.CustomerId)
+                .ExecuteUpdateAsync(u => u.SetProperty(
+                    c => c.LoyaltyPointsBalance, c => c.LoyaltyPointsBalance + PointsPerCompletedBooking));
+            _context.LoyaltyPointsHistory.Add(new LoyaltyPointsHistory
+            {
+                CustomerId = booking.CustomerId,
+                Points = PointsPerCompletedBooking,
+                TransactionType = "Earned",
+                Description = $"Booking #{booking.BookingNumber}"
+            });
+            await _context.SaveChangesAsync();
+            await tx.CommitAsync();
             return true;
         }
 
         // =====================================================================
         // AVAILABILITY
         // =====================================================================
+        public async Task<Booking?> RescheduleBookingAsync(Guid bookingId, DateTime newDate, TimeSpan newStart, bool byCustomer)
+        {
+            var date = newDate.Date;
+            await using var transaction = await _context.Database.BeginTransactionAsync();
+
+            var booking = await _context.Bookings.FirstOrDefaultAsync(b => b.Id == bookingId);
+            if (booking == null)
+                return null;
+
+            if (booking.Status != BookingStatus.Pending && booking.Status != BookingStatus.Confirmed)
+                throw new AppException("BOOKING_NOT_RESCHEDULABLE", "This booking can no longer be rescheduled.", 409);
+
+            if (byCustomer)
+            {
+                var currentStart = booking.BookingDate.Date + booking.StartTime;
+                if (currentStart - _clock.LocalNow < TimeSpan.FromHours(_policy.CancellationCutoffHours))
+                    throw new AppException("RESCHEDULE_TOO_LATE",
+                        $"Bookings can only be moved at least {_policy.CancellationCutoffHours} hour(s) before the appointment. Please contact the salon.",
+                        409);
+            }
+
+            if (booking.BookingDate.Date == date && booking.StartTime == newStart)
+                throw new AppException("SAME_TIME", "The booking is already at this time.");
+
+            // Same lock as creating a booking, so nobody else can take the new time between the check and the save.
+            await BookingLock.AcquireAsync(_context, booking.StylistId, date);
+
+            var length = booking.EndTime - booking.StartTime;
+            if (!(await ComputeRescheduleSlotsAsync(booking, date)).Contains(newStart))
+                throw new AppException("SLOT_UNAVAILABLE",
+                    "This time is not available. Please pick another one.", 409);
+
+            booking.BookingDate = date;
+            booking.StartTime = newStart;
+            booking.EndTime = newStart + length;
+            booking.UpdatedAt = DateTime.UtcNow;
+            if (byCustomer && !_policy.AutoConfirm)
+                booking.Status = BookingStatus.Pending;
+
+            // The old reminder record would stop a reminder for the new time.
+            _context.Notifications.RemoveRange(await _context.Notifications
+                .Where(n => n.BookingId == bookingId && n.Type == NotificationType.BookingReminder)
+                .ToListAsync());
+
+            try
+            {
+                await _context.SaveChangesAsync();
+                await transaction.CommitAsync();
+            }
+            catch (DbUpdateException ex) when (ex is not DbUpdateConcurrencyException &&
+                                              ex.InnerException is SqlException { Number: 2601 or 2627 })
+            {
+                throw new AppException("SLOT_UNAVAILABLE",
+                    "This time was just booked by someone else. Please pick another one.", 409);
+            }
+
+            return booking;
+        }
+
+        public async Task<IEnumerable<TimeSpan>> GetRescheduleSlotsAsync(Guid bookingId, DateTime date)
+        {
+            var booking = await _context.Bookings.AsNoTracking().FirstOrDefaultAsync(b => b.Id == bookingId);
+            if (booking == null || (booking.Status != BookingStatus.Pending && booking.Status != BookingStatus.Confirmed))
+                return new List<TimeSpan>();
+
+            var slots = await ComputeRescheduleSlotsAsync(booking, date.Date);
+            if (booking.BookingDate.Date == date.Date) slots.Remove(booking.StartTime);
+            return slots;
+        }
+
+        private async Task<List<TimeSpan>> ComputeRescheduleSlotsAsync(Booking booking, DateTime date)
+        {
+            // A stylist who has moved to another branch cannot take this booking: it stays at its branch.
+            var sameBranch = await _context.Stylists.AnyAsync(
+                s => s.Id == booking.StylistId && s.BranchId == booking.BranchId);
+            return sameBranch
+                ? await ComputeSlotsAsync(booking.StylistId, booking.ServiceId, date, booking.Id, booking.EndTime - booking.StartTime)
+                : new List<TimeSpan>();
+        }
+
         public async Task<IEnumerable<TimeSpan>> GetAvailableTimeSlotsAsync(Guid stylistId, Guid serviceId, DateTime date)
+            => await ComputeSlotsAsync(stylistId, serviceId, date, null, null);
+
+        private async Task<List<TimeSpan>> ComputeSlotsAsync(
+            Guid stylistId, Guid serviceId, DateTime date, Guid? ignoredBookingId, TimeSpan? length)
         {
             var slots = new List<TimeSpan>();
             var requestedDate = date.Date;
@@ -279,11 +374,12 @@ namespace ZAYNA.Infrastructure.Services
             var existing = await _context.Bookings.AsNoTracking()
                 .Where(b => b.StylistId == stylistId &&
                             b.BookingDate.Date == requestedDate &&
-                            b.Status != BookingStatus.Cancelled)
+                            b.Status != BookingStatus.Cancelled &&
+                            (ignoredBookingId == null || b.Id != ignoredBookingId))
                 .Select(b => new { b.StartTime, b.EndTime })
                 .ToListAsync();
 
-            var duration = TimeSpan.FromMinutes(service.DurationMinutes);
+            var duration = length ?? TimeSpan.FromMinutes(service.DurationMinutes);
             var interval = TimeSpan.FromMinutes(_policy.SlotIntervalMinutes);
             var earliest = requestedDate == today
                 ? localNow.TimeOfDay.Add(TimeSpan.FromMinutes(_policy.MinLeadMinutes))

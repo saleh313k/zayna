@@ -1,4 +1,5 @@
 // ZAYNA.API/Controllers/AuthController.cs
+using Zayna.API.Filters;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
@@ -37,6 +38,7 @@ namespace Zayna.API.Controllers
         /// Send a one-time verification code to the supplied phone number.
         /// </summary>
         [EnableRateLimiting("auth")]
+        [LegacyEndpoint]
         [HttpPost("send-otp")]
         public async Task<IActionResult> SendOtp([FromBody] SendOtpDto dto)
         {
@@ -67,6 +69,7 @@ namespace Zayna.API.Controllers
         /// Registration and login endpoints verify their own codes as part of the operation.
         /// </summary>
         [EnableRateLimiting("auth")]
+        [LegacyEndpoint]
         [HttpPost("verify-otp")]
         public async Task<IActionResult> VerifyOtp([FromBody] VerifyOtpDto dto)
         {
@@ -95,6 +98,7 @@ namespace Zayna.API.Controllers
         /// Register a new user. AuthService verifies and consumes the registration OTP.
         /// </summary>
         [EnableRateLimiting("auth")]
+        [LegacyEndpoint]
         [HttpPost("register")]
         public async Task<IActionResult> Register([FromBody] RegisterDto dto)
         {
@@ -106,6 +110,7 @@ namespace Zayna.API.Controllers
         /// Log in with phone number and OTP. AuthService verifies and consumes the login OTP.
         /// </summary>
         [EnableRateLimiting("auth")]
+        [LegacyEndpoint]
         [HttpPost("login")]
         public async Task<IActionResult> Login([FromBody] LoginDto dto)
         {
