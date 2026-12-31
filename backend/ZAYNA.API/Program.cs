@@ -18,6 +18,7 @@ using ZAYNA.Core.Entities;
 using ZAYNA.Core.Interfaces;
 using ZAYNA.Infrastructure.Data;
 using ZAYNA.Infrastructure.Services;
+using ZAYNA.Infrastructure.WhatsApp;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -299,6 +300,9 @@ builder.Services.AddScoped<IEmailVerificationService, EmailVerificationService>(
 // Booking reminders (Notifications:RemindersEnabled=false turns it off). Runs in the API process: keep ONE API instance.
 builder.Services.AddHostedService<NotificationScheduler>();
 
+
+// WhatsApp AI booking assistant (webhooks, Meta Cloud API, AI provider, background processing)
+builder.Services.AddWhatsAppAssistant(builder.Configuration);
 
 // HttpClient for external APIs
 builder.Services.AddHttpClient();
