@@ -129,7 +129,7 @@ const Bookings = () => {
             <p className="text-gray-600 py-6 text-center">{t('admin.noBookings', 'No bookings match your filters.')}</p>
           ) : (
             <div className={`overflow-x-auto ${loading ? 'opacity-60' : ''}`}>
-              <table className="w-full">
+              <table className="stack-table w-full">
                 <thead>
                   <tr className="border-b">
                     <th className="text-start py-3 px-4">{t('admin.bookingNumber', 'Booking #')}</th>
@@ -147,27 +147,27 @@ const Bookings = () => {
                     const s = statusInfo(b.status);
                     return (
                       <tr key={b.id} className="border-b hover:bg-gray-50">
-                        <td className="py-4 px-4 font-mono text-sm">{b.bookingNumber || '-'}</td>
-                        <td className="py-4 px-4 font-semibold">{b.customerName}</td>
-                        <td className="py-4 px-4">
+                        <td data-label={t('admin.bookingNumber', 'Booking #')} className="py-4 px-4 font-mono text-sm">{b.bookingNumber || '-'}</td>
+                        <td data-label={t('admin.customer', 'Customer')} className="py-4 px-4 font-semibold">{b.customerName}</td>
+                        <td data-label={t('admin.salon', 'Salon')} className="py-4 px-4">
                           <p className="font-semibold">{b.salonName}</p>
                           <p className="text-sm text-gray-600">{b.branchName}</p>
                         </td>
-                        <td className="py-4 px-4">
+                        <td data-label={t('admin.service', 'Service')} className="py-4 px-4">
                           <p>{b.serviceName}</p>
                           <p className="text-sm text-gray-600">{b.stylistName}</p>
                         </td>
-                        <td className="py-4 px-4">
+                        <td data-label={t('admin.dateTime', 'Date & Time')} className="py-4 px-4">
                           <p>{formatDate(b.bookingDate)}</p>
                           <p className="text-sm text-gray-600">{b.startTime} - {b.endTime}</p>
                         </td>
-                        <td className="py-4 px-4 text-sm">
+                        <td data-label={t('admin.payment', 'Payment')} className="py-4 px-4 text-sm">
                           {b.paymentType === 0 ? t('admin.paymentOnline', 'Online') : t('admin.paymentInPerson', 'In person')}
                         </td>
-                        <td className="py-4 px-4">
+                        <td data-label={t('admin.amount', 'Amount')} className="py-4 px-4">
                           <span className="font-semibold text-primary">{formatMoney(b.totalAmount)}</span>
                         </td>
-                        <td className="py-4 px-4">
+                        <td data-label={t('admin.status', 'Status')} className="py-4 px-4">
                           <span className={`badge ${s?.badge || 'bg-gray-100 text-gray-800'}`}>
                             {s ? t(`admin.status_${s.key}`, s.label) : b.status}
                           </span>

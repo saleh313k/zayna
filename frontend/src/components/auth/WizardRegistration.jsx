@@ -35,8 +35,6 @@ const WizardRegistration = () => {
   const [done, setDone] = useState(null); // null | 'customer' | 'salon'
 
   const isSalon = role === ROLES.SALON;
-  const accountStep = isSalon ? 3 : 2;
-  const totalSteps = accountStep;
 
   const stepLabels = isSalon
     ? [t('registration.stepType', 'Account type'), t('registration.stepSalon', 'Salon details'), t('registration.stepAccount', 'Create account')]

@@ -6,6 +6,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
+import { apiError } from '../../utils/apiError';
 import { adminService } from '../../services/adminService';
 import { ErrorState, PaginationBar, Spinner, formatDate } from './adminUi';
 
@@ -56,7 +57,7 @@ const SalonApprovalsTable = ({
       else await load();
       onChanged?.();
     } catch (e) {
-      toast.error(e.response?.data?.message || t('common.error'));
+      toast.error(apiError(t, e));
     } finally {
       setBusyId(null);
     }
@@ -79,7 +80,7 @@ const SalonApprovalsTable = ({
         </p>
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full">
+          <table className="stack-table w-full">
             <thead>
               <tr className="border-b">
                 <th className="text-start py-3 px-4">{t('admin.salon', 'Salon')}</th>
@@ -93,22 +94,22 @@ const SalonApprovalsTable = ({
             <tbody>
               {salons.map((s) => (
                 <tr key={s.id} className="border-b hover:bg-gray-50">
-                  <td className="py-4 px-4">
+                  <td data-label={t('admin.salon', 'Salon')} className="py-4 px-4">
                     <p className="font-semibold">{s.name}</p>
                     <p className="text-sm text-gray-600">{s.ownerName}</p>
                   </td>
-                  <td className="py-4 px-4">
+                  <td data-label={t('admin.contact', 'Contact')} className="py-4 px-4">
                     <p className="text-sm">{s.contactPhone}</p>
                     <p className="text-sm text-gray-600">{s.contactEmail}</p>
                   </td>
-                  <td className="py-4 px-4 text-sm">{[s.city, s.address].filter(Boolean).join(' - ') || '-'}</td>
-                  <td className="py-4 px-4">{formatDate(s.createdAt)}</td>
-                  <td className="py-4 px-4">
+                  <td data-label={t('admin.location', 'Location')} className="py-4 px-4 text-sm">{[s.city, s.address].filter(Boolean).join(' - ') || '-'}</td>
+                  <td data-label={t('admin.submitted', 'Submitted')} className="py-4 px-4">{formatDate(s.createdAt)}</td>
+                  <td data-label={t('admin.status', 'Status')} className="py-4 px-4">
                     <span className={`badge ${s.isVerified ? 'badge-confirmed' : 'badge-pending'}`}>
                       {s.isVerified ? t('admin.approved', 'Approved') : t('admin.pending', 'Pending')}
                     </span>
                   </td>
-                  <td className="py-4 px-4">
+                  <td data-label={t('admin.actions', 'Actions')} className="py-4 px-4">
                     {s.isVerified ? (
                       <button
                         className="text-red-600 hover:underline text-sm disabled:opacity-50"

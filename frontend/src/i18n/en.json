@@ -810,7 +810,8 @@
     "TOO_MANY_ATTEMPTS": "Too many attempts. Please wait and try again.",
     "USER_DISABLED": "This account has been disabled.",
     "WEAK_PASSWORD": "Use 8 to 128 characters, not your email, and different from your old password.",
-    "currentPassword": "Your current password is incorrect."
+    "currentPassword": "Your current password is incorrect.",
+    "CONCURRENT_UPDATE": "This was just changed by someone else. Refresh and try again."
   },
   "claim": {
     "title": "Claim your salon",
@@ -844,5 +845,10 @@
       "q": "What is the phone number for {{name}}?",
       "a": "Call {{phone}}."
     }
+  },
+  "crash": {
+    "title": "Something went wrong",
+    "body": "Reload the page to try again.",
+    "reload": "Reload"
   }
 }

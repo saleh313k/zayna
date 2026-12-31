@@ -162,7 +162,7 @@ const AdminDashboard = () => {
                 <p className="text-gray-600 py-6 text-center">{t('admin.noBookingsYet', 'No bookings yet.')}</p>
               ) : (
                 <div className="overflow-x-auto">
-                  <table className="w-full">
+                  <table className="stack-table w-full">
                     <thead>
                       <tr className="border-b">
                         <th className="text-start py-3 px-4">{t('admin.rank', 'Rank')}</th>
@@ -174,7 +174,7 @@ const AdminDashboard = () => {
                     <tbody>
                       {stats.topSalons.map((salon, index) => (
                         <tr key={salon.salonId} className="border-b hover:bg-gray-50">
-                          <td className="py-4 px-4">
+                          <td data-label={t('admin.rank', 'Rank')} className="py-4 px-4">
                             <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold ${
                               index === 0 ? 'bg-yellow-100 text-yellow-800' :
                               index === 1 ? 'bg-gray-100 text-gray-800' :
@@ -184,9 +184,9 @@ const AdminDashboard = () => {
                               {index + 1}
                             </div>
                           </td>
-                          <td className="py-4 px-4 font-semibold">{salon.name}</td>
-                          <td className="py-4 px-4">{salon.bookings}</td>
-                          <td className="py-4 px-4">
+                          <td data-label={t('admin.salonName', 'Salon Name')} className="py-4 px-4 font-semibold">{salon.name}</td>
+                          <td data-label={t('admin.bookings', 'Bookings')} className="py-4 px-4">{salon.bookings}</td>
+                          <td data-label={t('admin.revenue', 'Revenue')} className="py-4 px-4">
                             <span className="font-semibold text-primary">{formatMoney(salon.revenue)}</span>
                           </td>
                         </tr>

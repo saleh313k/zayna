@@ -9,6 +9,7 @@ import Layout from '../common/Layout';
 import { FiSearch } from 'react-icons/fi';
 import { useAuth } from '../../contexts/AuthContext';
 import { ROLES } from '../../constants/roles';
+import { apiError } from '../../utils/apiError';
 import { adminService } from '../../services/adminService';
 import { ErrorState, PaginationBar, Spinner, formatDate } from './adminUi';
 
@@ -76,7 +77,7 @@ const Users = () => {
       toast.success(u.isActive ? t('admin.userDisabled', 'User disabled') : t('admin.userEnabled', 'User enabled'));
       await load();
     } catch (e) {
-      toast.error(e.response?.data?.message || t('common.error'));
+      toast.error(apiError(t, e));
     } finally {
       setBusyId(null);
     }
@@ -138,7 +139,7 @@ const Users = () => {
             <p className="text-gray-600 py-6 text-center">{t('admin.noUsers', 'No users match your filters.')}</p>
           ) : (
             <div className={`overflow-x-auto ${loading ? 'opacity-60' : ''}`}>
-              <table className="w-full">
+              <table className="stack-table w-full">
                 <thead>
                   <tr className="border-b">
                     <th className="text-start py-3 px-4">{t('admin.name', 'Name')}</th>
@@ -155,23 +156,23 @@ const Users = () => {
                     const locked = isSelf || u.role === ROLES.ADMIN;
                     return (
                       <tr key={u.id} className="border-b hover:bg-gray-50">
-                        <td className="py-4 px-4">
+                        <td data-label={t('admin.name', 'Name')} className="py-4 px-4">
                           <p className="font-semibold">{u.fullName}</p>
                         </td>
-                        <td className="py-4 px-4">
+                        <td data-label={t('admin.contact', 'Contact')} className="py-4 px-4">
                           <p className="text-sm">{u.phoneNumber || '-'}</p>
                           <p className="text-sm text-gray-600">{u.email || '-'}</p>
                         </td>
-                        <td className="py-4 px-4">
+                        <td data-label={t('admin.role', 'Role')} className="py-4 px-4">
                           <span className={`badge ${ROLE_BADGE[u.role] || 'bg-gray-100 text-gray-800'}`}>{roleLabel(u.role)}</span>
                         </td>
-                        <td className="py-4 px-4">
+                        <td data-label={t('admin.status', 'Status')} className="py-4 px-4">
                           <span className={`badge ${u.isActive ? 'badge-confirmed' : 'badge-cancelled'}`}>
                             {u.isActive ? t('admin.active', 'Active') : t('admin.disabled', 'Disabled')}
                           </span>
                         </td>
-                        <td className="py-4 px-4">{formatDate(u.createdAt)}</td>
-                        <td className="py-4 px-4">
+                        <td data-label={t('admin.joinedDate', 'Joined Date')} className="py-4 px-4">{formatDate(u.createdAt)}</td>
+                        <td data-label={t('admin.actions', 'Actions')} className="py-4 px-4">
                           {locked ? (
                             <span className="text-gray-400 text-sm">-</span>
                           ) : (

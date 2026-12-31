@@ -4,11 +4,13 @@
 // ============================================
 import React from 'react';
 import { useTranslation } from 'react-i18next';
+import i18n from '../../i18n/config';
 
 export const formatMoney = (value) =>
   `${Number(value || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 3 })} OMR`;
 
-export const formatDate = (value) => (value ? new Date(value).toLocaleDateString() : '-');
+export const formatDate = (value) =>
+  (value ? new Date(value).toLocaleDateString(i18n.language, { day: 'numeric', month: 'short', year: 'numeric' }) : '-');
 
 export const Spinner = () => (
   <div className="flex justify-center py-12">

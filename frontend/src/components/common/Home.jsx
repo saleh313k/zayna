@@ -14,14 +14,11 @@ import {
   FiPhone,
   FiScissors,
   FiSearch,
-  FiShield,
   FiStar,
   FiTrendingUp,
   FiUsers,
-  FiX,
   FiZap,
 } from "react-icons/fi";
-import LanguageSwitcher from "./LanguageSwitcher";
 import { salonService } from "../../services/salonService";
 import { useAuth } from "../../contexts/AuthContext";
 import { toSlug } from "../customer/SalonDetail";
@@ -71,17 +68,6 @@ function Reveal({ children, delay = 0, className = "" }) {
     >
       {children}
     </div>
-  );
-}
-
-function Stars({ value = 0 }) {
-  const rounded = Math.round(Number(value) || 0);
-
-  return (
-    <span aria-hidden="true" className="zy-stars">
-      {"★".repeat(rounded)}
-      <span className="zy-stars-muted">{"★".repeat(Math.max(0, 5 - rounded))}</span>
-    </span>
   );
 }
 

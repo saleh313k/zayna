@@ -28,7 +28,9 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    const sentToken = Boolean(error.config?.headers?.Authorization);
+    const sent = error.config?.headers?.Authorization;
+    const current = localStorage.getItem('token');
+    const sentToken = Boolean(sent) && sent === `Bearer ${current}`;
     const signingIn = /\/auth\/(login-email|register-email|google)$/.test(error.config?.url || '');
     if (error.response?.status === 401 && sentToken && !signingIn) {
       localStorage.removeItem('token');
