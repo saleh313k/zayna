@@ -29,6 +29,8 @@ import StylistManagement from './components/salon/StylistManagement';
 import SalonServices from './components/salon/Services';
 import BranchManagement from './components/salon/BranchManagement';
 import SalonSettings from './components/salon/SalonSettings';
+import WhatsAppAssistant from './components/whatsapp/WhatsAppAssistant';
+import './components/whatsapp/strings';
 import { OwnerProvider } from './components/salon/OwnerContext';
 import AdminDashboard from './components/admin/Dashboard';
 import Reports from './components/admin/Reports';
@@ -131,6 +133,7 @@ function App() {
                 <Route path="/salon/stylists" element={<StylistManagement />} />
                 <Route path="/salon/branches" element={<BranchManagement />} />
                 <Route path="/salon/settings" element={<SalonSettings />} />
+                <Route path="/salon/whatsapp" element={<WhatsAppAssistant />} />
               </Route>
 
               {/* Admin Routes: one layout route guarantees the sidebar on EVERY admin page */}
