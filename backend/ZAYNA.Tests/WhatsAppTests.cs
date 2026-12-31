@@ -1,3 +1,6 @@
+using Microsoft.Extensions.Configuration;
+using Zayna.Core.Exceptions;
+using ZAYNA.Core.WhatsApp;
 using System.Security.Cryptography;
 using System.Text;
 using Xunit;
@@ -90,5 +93,88 @@ public class WhatsAppTests
     {
         Assert.Equal(ConfirmationIntent.Stale, Confirmation.Read("Confirm", "confirm:old", "new"));
         Assert.Equal(ConfirmationIntent.Yes, Confirmation.Read("Confirm", "confirm:new", "new"));
+    }
+}
+public class WhatsAppSafetyAndClientTests
+{
+    [Fact]
+    public void Redacts_contacts_but_keeps_dates_and_times()
+    {
+        Assert.Equal("[email] [number] 2026-12-31 10:00", Redactor.Clean("a.b@x.om +968 9123 4567 2026-12-31 10:00"));
+        Assert.Equal("رقمي [number]", Redactor.Clean("رقمي ٩١٢٣٤٥٦٧"));
+    }
+
+    [Theory]
+    [InlineData("I have booked it", false)]
+    [InlineData("Your appointment has been cancelled.", false)]
+    [InlineData("تم الحجز بنجاح", false)]
+    [InlineData("Free at 15:45", false)]
+    [InlineData("Free at 10:00 or ١١:٠٠", true)]
+    [InlineData("Which day would you like to book?", true)]
+    public void Guard_blocks_claims_and_unknown_times(string reply, bool safe) =>
+        Assert.Equal(safe, ReplyGuard.IsSafe(reply, new[] { "{\"times\":[\"10:00\",\"11:00\"]}" }, false));
+
+    private sealed class Stub : HttpMessageHandler, IHttpClientFactory
+    {
+        public readonly Queue<(int Status, string Body)> Replies = new();
+        public readonly List<string> Requests = new();
+        public HttpClient CreateClient(string name) => new(this, disposeHandler: false);
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            Requests.Add(request.Content == null ? "" : await request.Content.ReadAsStringAsync(ct));
+            var (status, body) = Replies.Dequeue();
+            return new HttpResponseMessage((System.Net.HttpStatusCode)status) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
+        }
+    }
+
+    private static IConfiguration Config(params (string, string)[] values) => new ConfigurationBuilder()
+        .AddInMemoryCollection(values.ToDictionary(v => v.Item1, v => (string?)v.Item2)).Build();
+
+    private const string Accepted = "{\"messages\":[{\"id\":\"wamid.ok\"}]}";
+    private static string MetaError(int code) => "{\"error\":{\"message\":\"x\",\"code\":" + code + "}}";
+
+    [Fact]
+    public async Task Send_retries_rate_limits_and_addresses_a_bsuid_as_recipient()
+    {
+        var stub = new Stub();
+        stub.Replies.Enqueue((400, MetaError(130429)));
+        stub.Replies.Enqueue((200, Accepted));
+        var api = new CloudApi(stub, Config()) { RetryDelay = TimeSpan.Zero };
+        Assert.Equal("wamid.ok", await api.SendAsync("111", "t", null, "OM.abc", "hi", null, default));
+        Assert.Equal(2, stub.Requests.Count);
+        Assert.Contains("\"recipient\":\"OM.abc\"", stub.Requests[1]);
+        Assert.DoesNotContain("\"to\"", stub.Requests[1]);
+    }
+
+    [Theory]
+    [InlineData(190, "META_TOKEN_INVALID")]
+    [InlineData(100, "META_API_ERROR")]
+    public async Task Meta_errors_are_classified_and_not_retried(int code, string expected)
+    {
+        var stub = new Stub();
+        stub.Replies.Enqueue((400, MetaError(code)));
+        var api = new CloudApi(stub, Config()) { RetryDelay = TimeSpan.Zero };
+        var error = await Assert.ThrowsAsync<AppException>(() => api.SendAsync("111", "t", "96890000000", "k", "hi", null, default));
+        Assert.Equal(expected, error.Code);
+        Assert.Single(stub.Requests);
+    }
+
+    [Fact]
+    public async Task Both_ai_adapters_read_tool_calls_and_retry_once()
+    {
+        var config = Config(("Ai:ApiKey", "k"), ("Ai:Model", "m"));
+        var tools = new[] { new AiToolSpec("GetStaffList", "d", "{\"type\":\"object\",\"properties\":{}}") };
+        var turns = new[] { new AiTurn("user", "مرحبا") };
+
+        var stub = new Stub();
+        stub.Replies.Enqueue((529, "{}"));
+        stub.Replies.Enqueue((200, "{\"content\":[{\"type\":\"tool_use\",\"id\":\"1\",\"name\":\"GetStaffList\",\"input\":{}}]}"));
+        var anthropic = new AnthropicAiClient(stub, config) { RetryDelay = TimeSpan.Zero };
+        Assert.Equal("GetStaffList", Assert.Single((await anthropic.CompleteAsync("s", turns, tools, default)).ToolCalls).Name);
+        Assert.Contains("\"input_schema\"", stub.Requests[1]);
+
+        stub.Replies.Enqueue((200, "{\"choices\":[{\"message\":{\"content\":null,\"tool_calls\":[{\"id\":\"1\",\"function\":{\"name\":\"GetStaffList\",\"arguments\":\"{}\"}}]}}]}"));
+        var openai = new OpenAiCompatibleClient(stub, config);
+        Assert.Equal("GetStaffList", Assert.Single((await openai.CompleteAsync("s", turns, tools, default)).ToolCalls).Name);
     }
 }
