@@ -11,5 +11,6 @@ module.exports = {
   },
   overrides: [
     { files: ['tests/**', 'e2e/**', '*.config.js', '.eslintrc.cjs'], env: { node: true } },
+    { files: ['e2e/**'], rules: { 'no-empty-pattern': 'off' } }, // Playwright fixtures require `({}, info)`
   ],
 };
