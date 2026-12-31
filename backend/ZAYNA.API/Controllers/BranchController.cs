@@ -26,12 +26,22 @@ namespace ZAYNA.API.Controllers
         [HttpGet("{id}")]
         public async Task<IActionResult> GetBranch(Guid id)
         {
-            var branch = await _context.Branches
-                .Include(b => b.WorkingHours)
-                .Include(b => b.Salon)
-                .FirstOrDefaultAsync(b => b.Id == id);
+            // Projected (no entity graph): the salon's owner id and private fields never leave the server.
+            var branch = await _context.Branches.AsNoTracking()
+                .Where(b => b.Id == id)
+                .Select(b => new
+                {
+                    b.Id, b.SalonId, b.BranchName, b.BranchNameAr, b.AddressLine, b.City, b.Region, b.PostalCode,
+                    b.Latitude, b.Longitude, b.PhoneNumber, b.IsActive,
+                    WorkingHours = b.WorkingHours
+                        .Select(w => new { w.Id, w.BranchId, w.DayOfWeek, w.OpenTime, w.CloseTime, w.IsClosed })
+                        .ToList(),
+                    Salon = new { b.Salon.Id, b.Salon.SalonName, b.Salon.SalonNameAr, b.Salon.IsVerified }
+                })
+                .FirstOrDefaultAsync();
 
-            if (branch == null)
+            // An unapproved or suspended salon's branches are visible only to its owner and admins.
+            if (branch == null || (!branch.Salon.IsVerified && !await CanManageSalonAsync(branch.SalonId)))
                 return NotFound(new { success = false, message = "Branch not found" });
 
             return Ok(new { success = true, branch });
@@ -53,8 +63,11 @@ namespace ZAYNA.API.Controllers
                 return NotFound(new { success = false, message = "Branch not found" });
             if (!await CanManageSalonAsync(branch.SalonId))
                 return Forbid();
-            if (workingHours == null || workingHours.Any(wh =>
-                wh.OpenTime < TimeSpan.Zero || wh.CloseTime > TimeSpan.FromDays(1) ||
+            if (workingHours == null || workingHours.Count > 7 ||
+                workingHours.Any(wh => !Enum.IsDefined(wh.DayOfWeek)) ||
+                workingHours.Select(wh => wh.DayOfWeek).Distinct().Count() != workingHours.Count ||
+                workingHours.Any(wh =>
+                wh.OpenTime < TimeSpan.Zero || wh.CloseTime > new TimeSpan(23, 59, 0) ||
                 (!wh.IsClosed && wh.CloseTime <= wh.OpenTime)))
                 return BadRequest(new { success = false, message = "Working hours are invalid." });
 
@@ -89,7 +102,7 @@ namespace ZAYNA.API.Controllers
             // Simple distance calculation (for production, use proper geospatial queries)
             var branches = await _context.Branches
                 .Include(b => b.Salon)
-                .Where(b => b.IsActive && b.Latitude.HasValue && b.Longitude.HasValue)
+                .Where(b => b.IsActive && b.Salon.IsVerified && b.Latitude.HasValue && b.Longitude.HasValue)
                 .ToListAsync();
 
             var nearbyBranches = branches

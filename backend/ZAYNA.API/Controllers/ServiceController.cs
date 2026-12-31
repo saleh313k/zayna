@@ -31,7 +31,7 @@ namespace ZAYNA.API.Controllers
         public async Task<IActionResult> GetSalonServices(Guid salonId)
         {
             var services = await _context.Services
-                .Where(s => s.SalonId == salonId && s.IsActive)
+                .Where(s => s.SalonId == salonId && s.IsActive && s.Salon.IsVerified)
                 .ToListAsync();
 
             return Ok(new { success = true, services });
@@ -136,12 +136,12 @@ namespace ZAYNA.API.Controllers
         string Category);
 
     public record UpdateServiceRequest(
-        string ServiceName,
-        string ServiceNameAr,
-        string Description,
-        string DescriptionAr,
+        string? ServiceName,
+        string? ServiceNameAr,
+        string? Description,
+        string? DescriptionAr,
         int? DurationMinutes,
         decimal? Price,
-        string Category,
+        string? Category,
         bool? IsActive);
 }
