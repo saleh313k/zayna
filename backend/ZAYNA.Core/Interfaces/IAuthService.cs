@@ -17,6 +17,5 @@ namespace Zayna.Core.Interfaces
         Task<AuthResponseDto> LoginWithGoogleAsync(GoogleLoginDto dto);
         Task<AuthResponseDto> RegisterSalonAsync(Guid userId, RegisterSalonDto dto);
         Task<string> GenerateTokenAsync(Guid userId);
-        Task<bool> ValidateTokenAsync(string token);
     }
 }
