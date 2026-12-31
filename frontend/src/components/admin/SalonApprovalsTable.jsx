@@ -82,12 +82,12 @@ const SalonApprovalsTable = ({
           <table className="w-full">
             <thead>
               <tr className="border-b">
-                <th className="text-left py-3 px-4">{t('admin.salon', 'Salon')}</th>
-                <th className="text-left py-3 px-4">{t('admin.contact', 'Contact')}</th>
-                <th className="text-left py-3 px-4">{t('admin.location', 'Location')}</th>
-                <th className="text-left py-3 px-4">{t('admin.submitted', 'Submitted')}</th>
-                <th className="text-left py-3 px-4">{t('admin.status', 'Status')}</th>
-                <th className="text-left py-3 px-4">{t('admin.actions', 'Actions')}</th>
+                <th className="text-start py-3 px-4">{t('admin.salon', 'Salon')}</th>
+                <th className="text-start py-3 px-4">{t('admin.contact', 'Contact')}</th>
+                <th className="text-start py-3 px-4">{t('admin.location', 'Location')}</th>
+                <th className="text-start py-3 px-4">{t('admin.submitted', 'Submitted')}</th>
+                <th className="text-start py-3 px-4">{t('admin.status', 'Status')}</th>
+                <th className="text-start py-3 px-4">{t('admin.actions', 'Actions')}</th>
               </tr>
             </thead>
             <tbody>

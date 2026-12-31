@@ -141,12 +141,12 @@ const Users = () => {
               <table className="w-full">
                 <thead>
                   <tr className="border-b">
-                    <th className="text-left py-3 px-4">{t('admin.name', 'Name')}</th>
-                    <th className="text-left py-3 px-4">{t('admin.contact', 'Contact')}</th>
-                    <th className="text-left py-3 px-4">{t('admin.role', 'Role')}</th>
-                    <th className="text-left py-3 px-4">{t('admin.status', 'Status')}</th>
-                    <th className="text-left py-3 px-4">{t('admin.joinedDate', 'Joined Date')}</th>
-                    <th className="text-left py-3 px-4">{t('admin.actions', 'Actions')}</th>
+                    <th className="text-start py-3 px-4">{t('admin.name', 'Name')}</th>
+                    <th className="text-start py-3 px-4">{t('admin.contact', 'Contact')}</th>
+                    <th className="text-start py-3 px-4">{t('admin.role', 'Role')}</th>
+                    <th className="text-start py-3 px-4">{t('admin.status', 'Status')}</th>
+                    <th className="text-start py-3 px-4">{t('admin.joinedDate', 'Joined Date')}</th>
+                    <th className="text-start py-3 px-4">{t('admin.actions', 'Actions')}</th>
                   </tr>
                 </thead>
                 <tbody>

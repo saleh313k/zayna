@@ -5,6 +5,7 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
+import { apiError } from '../../utils/apiError';
 import { ownerService } from '../../services/ownerService';
 import { useOwner } from './OwnerContext';
 import { Field, Modal, OwnerPage, PageHeader, localName } from './ownerUi';
@@ -53,7 +54,7 @@ const BranchManagement = () => {
       setEditing(null);
       await reload();
     } catch (err) {
-      toast.error(err.response?.data?.message || t('common.error'));
+      toast.error(apiError(t, err));
     } finally {
       setSaving(false);
     }
@@ -72,7 +73,7 @@ const BranchManagement = () => {
       }
       await reload();
     } catch (err) {
-      toast.error(err.response?.data?.message || t('common.error'));
+      toast.error(apiError(t, err));
     } finally {
       setBusyId(null);
     }
@@ -99,7 +100,7 @@ const BranchManagement = () => {
       setHoursFor(null);
       await reload();
     } catch (err) {
-      toast.error(err.response?.data?.message || t('common.error'));
+      toast.error(apiError(t, err));
     } finally {
       setSaving(false);
     }

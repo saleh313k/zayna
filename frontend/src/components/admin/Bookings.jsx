@@ -76,7 +76,7 @@ const Bookings = () => {
         <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-4 mb-6">
           <button
             onClick={() => selectStatus('')}
-            className={`card text-left ${status === '' ? 'ring-2 ring-primary' : ''}`}
+            className={`card text-start ${status === '' ? 'ring-2 ring-primary' : ''}`}
           >
             <p className="text-gray-600 text-sm">{t('admin.all', 'All')}</p>
             <p className="text-2xl font-bold text-primary">{allCount}</p>
@@ -85,7 +85,7 @@ const Bookings = () => {
             <button
               key={s.value}
               onClick={() => selectStatus(s.value)}
-              className={`card text-left ${status === s.value ? 'ring-2 ring-primary' : ''}`}
+              className={`card text-start ${status === s.value ? 'ring-2 ring-primary' : ''}`}
             >
               <p className="text-gray-600 text-sm">{t(`admin.status_${s.key}`, s.label)}</p>
               <p className="text-2xl font-bold text-primary">{counts[String(s.value)] ?? 0}</p>
@@ -132,14 +132,14 @@ const Bookings = () => {
               <table className="w-full">
                 <thead>
                   <tr className="border-b">
-                    <th className="text-left py-3 px-4">{t('admin.bookingNumber', 'Booking #')}</th>
-                    <th className="text-left py-3 px-4">{t('admin.customer', 'Customer')}</th>
-                    <th className="text-left py-3 px-4">{t('admin.salon', 'Salon')}</th>
-                    <th className="text-left py-3 px-4">{t('admin.service', 'Service')}</th>
-                    <th className="text-left py-3 px-4">{t('admin.dateTime', 'Date & Time')}</th>
-                    <th className="text-left py-3 px-4">{t('admin.payment', 'Payment')}</th>
-                    <th className="text-left py-3 px-4">{t('admin.amount', 'Amount')}</th>
-                    <th className="text-left py-3 px-4">{t('admin.status', 'Status')}</th>
+                    <th className="text-start py-3 px-4">{t('admin.bookingNumber', 'Booking #')}</th>
+                    <th className="text-start py-3 px-4">{t('admin.customer', 'Customer')}</th>
+                    <th className="text-start py-3 px-4">{t('admin.salon', 'Salon')}</th>
+                    <th className="text-start py-3 px-4">{t('admin.service', 'Service')}</th>
+                    <th className="text-start py-3 px-4">{t('admin.dateTime', 'Date & Time')}</th>
+                    <th className="text-start py-3 px-4">{t('admin.payment', 'Payment')}</th>
+                    <th className="text-start py-3 px-4">{t('admin.amount', 'Amount')}</th>
+                    <th className="text-start py-3 px-4">{t('admin.status', 'Status')}</th>
                   </tr>
                 </thead>
                 <tbody>

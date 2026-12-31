@@ -5,6 +5,7 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
+import { apiError } from '../../utils/apiError';
 import { ownerService } from '../../services/ownerService';
 import { useOwner } from './OwnerContext';
 import { Field, OwnerPage, PageHeader } from './ownerUi';
@@ -31,7 +32,7 @@ const ProfileForm = ({ salon }) => {
       toast.success(t('owner.saved', 'Saved'));
       await reload();
     } catch (err) {
-      toast.error(err.response?.data?.message || t('common.error'));
+      toast.error(apiError(t, err));
     } finally {
       setSaving(false);
     }

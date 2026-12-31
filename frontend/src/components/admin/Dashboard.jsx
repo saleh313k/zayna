@@ -165,10 +165,10 @@ const AdminDashboard = () => {
                   <table className="w-full">
                     <thead>
                       <tr className="border-b">
-                        <th className="text-left py-3 px-4">{t('admin.rank', 'Rank')}</th>
-                        <th className="text-left py-3 px-4">{t('admin.salonName', 'Salon Name')}</th>
-                        <th className="text-left py-3 px-4">{t('admin.bookings', 'Bookings')}</th>
-                        <th className="text-left py-3 px-4">{t('admin.revenue', 'Revenue')}</th>
+                        <th className="text-start py-3 px-4">{t('admin.rank', 'Rank')}</th>
+                        <th className="text-start py-3 px-4">{t('admin.salonName', 'Salon Name')}</th>
+                        <th className="text-start py-3 px-4">{t('admin.bookings', 'Bookings')}</th>
+                        <th className="text-start py-3 px-4">{t('admin.revenue', 'Revenue')}</th>
                       </tr>
                     </thead>
                     <tbody>

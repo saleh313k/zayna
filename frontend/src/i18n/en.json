@@ -721,7 +721,11 @@
     "statCustomers": "Customers",
     "statRevenue": "Revenue this month",
     "nextAppointments": "Next appointments",
-    "noNext": "No upcoming appointments."
+    "noNext": "No upcoming appointments.",
+    "tabAll": "All",
+    "confirmComplete": "Mark this appointment as completed? This cannot be undone.",
+    "confirmNoShow": "Mark the customer as a no-show? This cannot be undone.",
+    "confirmRemoveDayOff": "Remove this day off? Customers will be able to book that day again."
   },
   "reviews": {
     "title": "Reviews",
