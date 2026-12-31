@@ -16,7 +16,7 @@ import Logo from '@/assets/img/logo.png';
 const accountLinks = (role) => {
   if (role === ROLES.ADMIN) return [['/admin/dashboard', 'nav.dashboard']];
   if (role === ROLES.SALON) {
-    return [['/salon/dashboard', 'nav.dashboard'], ['/salon/appointments', 'nav.bookings']];
+    return [['/salon/dashboard', 'nav.dashboard'], ['/salon/appointments', 'nav.bookings'], ['/account/password', 'auth.changePasswordLink']];
   }
   return [['/dashboard', 'nav.bookings'], ['/book', 'customer.newBooking'], ['/profile', 'nav.profile']];
 };

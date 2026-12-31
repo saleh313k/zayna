@@ -97,7 +97,7 @@ function App() {
               <Route
                 path="/account/password"
                 element={
-                  <ProtectedRoute allowedRoles={[ROLES.CUSTOMER]}>
+                  <ProtectedRoute allowedRoles={[ROLES.CUSTOMER, ROLES.SALON]}>
                     <ChangePassword />
                   </ProtectedRoute>
                 }

@@ -809,7 +809,8 @@
     "TOO_EARLY": "It is too early to make this change.",
     "TOO_MANY_ATTEMPTS": "Too many attempts. Please wait and try again.",
     "USER_DISABLED": "This account has been disabled.",
-    "WEAK_PASSWORD": "Use 8 to 128 characters, not your email, and different from your old password."
+    "WEAK_PASSWORD": "Use 8 to 128 characters, not your email, and different from your old password.",
+    "currentPassword": "Your current password is incorrect."
   },
   "claim": {
     "title": "Claim your salon",
