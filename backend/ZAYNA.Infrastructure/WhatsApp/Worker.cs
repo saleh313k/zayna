@@ -15,10 +15,19 @@ public class WhatsAppWorker : BackgroundService
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        var nextPurge = DateTime.UtcNow.AddMinutes(1);
         while (!stoppingToken.IsCancellationRequested)
         {
             try
             {
+                if (DateTime.UtcNow >= nextPurge)
+                {
+                    using var scope = _scopes.CreateScope();
+                    var days = Retention.Days(scope.ServiceProvider.GetRequiredService<IConfiguration>());
+                    var removed = await Retention.PurgeAsync(scope.ServiceProvider.GetRequiredService<ApplicationDbContext>(),
+                        DateTime.UtcNow.AddDays(-days), stoppingToken);
+                    nextPurge = DateTime.UtcNow.Add(removed > 0 ? TimeSpan.FromMinutes(1) : TimeSpan.FromHours(6));
+                }
                 List<Guid> ids;
                 using (var scope = _scopes.CreateScope())
                 {
@@ -35,13 +44,13 @@ public class WhatsAppWorker : BackgroundService
                     }
                     catch (Exception ex) when (!stoppingToken.IsCancellationRequested)
                     {
-                        _logger.LogError(ex, "Processing conversation {ConversationId} failed", id);
+                        _logger.LogError("Processing conversation {ConversationId} failed: {Error}", id, ex.GetType().Name);
                     }
                 }));
             }
             catch (Exception ex) when (!stoppingToken.IsCancellationRequested)
             {
-                _logger.LogError(ex, "WhatsApp worker cycle failed");
+                _logger.LogError("WhatsApp worker cycle failed: {Error}", ex.GetType().Name);
             }
             try { await Task.Delay(TimeSpan.FromSeconds(2), stoppingToken); }
             catch (OperationCanceledException) { }

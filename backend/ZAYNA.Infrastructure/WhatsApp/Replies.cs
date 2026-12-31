@@ -78,6 +78,7 @@ public static class Texts
     public static string Rejected(string l) => T(l, "Okay, nothing was changed. What would you like to do?", "حسنًا، لم يتم أي تغيير. كيف أقدر أساعدك؟");
     public static string Expired(string l) => T(l, "That request has expired. Tell me again what you need.", "انتهت صلاحية هذا الطلب. أخبرني مرة أخرى بما تحتاج.");
     public static string Failed(string l) => T(l, "That could not be completed: the time may no longer be available. Nothing was changed. Would you like other times?", "تعذر إتمام الطلب، ربما لم يعد الموعد متاحًا. لم يتم أي تغيير. هل تريد مواعيد أخرى؟");
+    public static string Unknown(string l) => T(l, "Something went wrong and I cannot tell whether your change was saved. A member of the salon team will check and reply here.", "حدث خطأ ولا أستطيع التأكد من حفظ طلبك. سيتحقق أحد موظفي الصالون ويرد عليك هنا.");
     public static string TooLate(string l) => T(l, "It is too close to the appointment to change it here. Please contact the salon.", "الموعد قريب جدًا ولا يمكن تعديله من هنا. يرجى التواصل مع الصالون.");
     public static string Handoff(string l) => T(l, "I have passed you to a member of the salon team. They will reply here.", "حوّلت محادثتك إلى أحد موظفي الصالون، وسيرد عليك هنا.");
     public static string TextOnly(string l) => T(l, "I can only read text messages for now. Please type your request.", "أستطيع قراءة الرسائل النصية فقط حاليًا. يرجى كتابة طلبك.");

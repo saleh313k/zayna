@@ -11,7 +11,7 @@ public static class WhatsAppSetup
         // Default HttpClient logging would write URLs that carry the app secret.
         services.Configure<HttpClientFactoryOptions>("whatsapp", o => o.ShouldRedactHeaderValue = _ => true);
         services.AddHttpClient("whatsapp", c => c.Timeout = TimeSpan.FromSeconds(20)).RemoveAllLoggers();
-        services.AddHttpClient("whatsapp-ai", c => c.Timeout = TimeSpan.FromSeconds(60));
+        services.AddHttpClient("whatsapp-ai", c => c.Timeout = TimeSpan.FromSeconds(60)).RemoveAllLoggers();
         services.AddScoped<IWhatsAppApi, CloudApi>();
         if (string.Equals(config["Ai:Provider"], "openai", StringComparison.OrdinalIgnoreCase))
             services.AddScoped<IAiChatClient, OpenAiCompatibleClient>();

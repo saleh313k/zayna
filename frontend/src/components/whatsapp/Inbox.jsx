@@ -93,6 +93,18 @@ function Thread({ conversation, onBack, onChanged }) {
     onChanged();
     setBusy(false);
   };
+  const erase = async () => {
+    if (!window.confirm(t('whatsapp.confirmErase'))) return;
+    setBusy(true);
+    try {
+      await whatsappService.erase(conversation.id);
+      onBack();
+      onChanged();
+    } catch (e) {
+      toast.error(e.response?.data?.message || e.message);
+      setBusy(false);
+    }
+  };
   const send = (e) => {
     e.preventDefault();
     act(async () => { await whatsappService.reply(conversation.id, text); setText(''); });
@@ -109,6 +121,7 @@ function Thread({ conversation, onBack, onChanged }) {
             {t(data.human ? 'whatsapp.release' : 'whatsapp.takeOver')}
           </button>
         )}
+        <button type="button" disabled={busy} onClick={erase} className="text-red-600 text-sm">{t('whatsapp.erase')}</button>
       </header>
       <div ref={list} className="flex-1 overflow-y-auto p-3 space-y-2">
         {error && <button type="button" onClick={refresh} className="text-red-600">{t('whatsapp.retry')}</button>}

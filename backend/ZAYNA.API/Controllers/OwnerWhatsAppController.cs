@@ -42,7 +42,13 @@ namespace Zayna.API.Controllers
         }
 
         private bool MetaConfigured => new[] { "AppId", "AppSecret", "EmbeddedSignupConfigId", "VerifyToken", "TokenEncryptionKey" }
-            .All(k => !string.IsNullOrWhiteSpace(_config[$"WhatsApp:{k}"]));
+            .All(k => !string.IsNullOrWhiteSpace(_config[$"WhatsApp:{k}"])) && ValidKey();
+
+        private bool ValidKey()
+        {
+            try { _ = Key; return true; }
+            catch (InvalidOperationException) { return false; }
+        }
 
         private byte[] Key => TokenCipher.ParseKey(_config["WhatsApp:TokenEncryptionKey"]);
 
@@ -69,8 +75,10 @@ namespace Zayna.API.Controllers
                 {
                     connected = c.Status == ConnectionStatus.Connected, c.DisplayPhoneNumber, c.VerifiedName, c.WabaId, c.PhoneNumberId,
                     c.ConnectedAt, c.AssistantEnabled, c.Language, c.CustomInstructions, c.BusinessInfo,
-                    c.AllowBooking, c.AllowCancel, c.AllowReschedule
-                }
+                    c.AllowBooking, c.AllowCancel, c.AllowReschedule,
+                    needsReconnect = c.Status == ConnectionStatus.Connected && c.TokenInvalidAt != null
+                },
+                retentionDays = Retention.Days(_config)
             });
         }
 
@@ -110,6 +118,7 @@ namespace Zayna.API.Controllers
             connection.VerifiedName = phone.VerifiedName;
             connection.EncryptedAccessToken = TokenCipher.Encrypt(token, Key, salonId);
             connection.Status = ConnectionStatus.Connected;
+            connection.TokenInvalidAt = null;
             connection.ConnectedAt = connection.UpdatedAt = DateTime.UtcNow;
             await _db.SaveChangesAsync(ct);
             return Ok(new { success = true });
@@ -210,6 +219,8 @@ namespace Zayna.API.Controllers
 
         private async Task<IActionResult> SetModeAsync(Guid id, ConversationMode mode)
         {
+            await OwnedAsync(id); // ownership first, so a foreign id never takes a gate
+            using var gate = await Gate.EnterAsync(id.ToString());
             var c = await OwnedAsync(id);
             c.Mode = mode;
             c.PendingActionJson = null;
@@ -220,6 +231,8 @@ namespace Zayna.API.Controllers
         [HttpPost("conversations/{id:guid}/reply")]
         public async Task<IActionResult> Reply(Guid id, [FromBody] StaffReplyRequest r, CancellationToken ct)
         {
+            await OwnedAsync(id);
+            using var gate = await Gate.EnterAsync(id.ToString(), ct);
             var c = await OwnedAsync(id);
             var text = r.Text?.Trim();
             if (string.IsNullOrEmpty(text) || text.Length > 4096) throw new AppException("VALIDATION_FAILED", "Write a message of up to 4096 characters.");
@@ -232,6 +245,16 @@ namespace Zayna.API.Controllers
             c.PendingActionJson = null;
             var sent = await _sender.SendAsync(connection, c, MessageAuthor.Staff, text, ct);
             if (sent.Status == DeliveryStatus.Failed) throw new AppException("SEND_FAILED", sent.Error ?? "The message was not sent.", 502);
+            return Ok(new { success = true });
+        }
+
+        /// <summary>Erasure request: deletes the chat and anonymises the WhatsApp customer record.</summary>
+        [HttpDelete("conversations/{id:guid}")]
+        public async Task<IActionResult> Erase(Guid id, CancellationToken ct)
+        {
+            await OwnedAsync(id);
+            using var gate = await Gate.EnterAsync(id.ToString(), ct);
+            await Retention.EraseAsync(_db, await OwnedAsync(id), ct);
             return Ok(new { success = true });
         }
 

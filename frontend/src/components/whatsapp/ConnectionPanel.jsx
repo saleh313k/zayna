@@ -47,6 +47,8 @@ export default function ConnectionPanel({ data, reload }) {
       <p className={`font-semibold ${c?.connected ? 'text-primary' : 'text-gray-600'}`}>
         {t(c?.connected ? 'whatsapp.connected' : 'whatsapp.notConnected')}
       </p>
+      {c?.needsReconnect && <p role="alert" className="text-red-600">{t('whatsapp.needsReconnect')}</p>}
+      {data.retentionDays && <p className="text-sm text-gray-500">{t('whatsapp.retention')} {data.retentionDays}</p>}
       {c?.connected && (
         <dl className="grid grid-cols-[auto,1fr] gap-x-6 gap-y-1">
           <dt className="text-gray-500">{t('whatsapp.number')}</dt><dd dir="ltr" className="rtl:text-right">{c.displayPhoneNumber || '—'}</dd>

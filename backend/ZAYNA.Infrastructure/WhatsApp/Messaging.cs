@@ -37,6 +37,11 @@ public class MessageSender
         {
             message.Status = DeliveryStatus.Failed;
             message.Error = ex is AppException app ? Truncate(app.Message) : "Could not reach WhatsApp.";
+            if (ex is AppException { Code: "META_TOKEN_INVALID" })
+            {
+                var stored = await _db.WhatsAppConnections.FirstOrDefaultAsync(c => c.Id == connection.Id, CancellationToken.None);
+                if (stored != null) stored.TokenInvalidAt = DateTime.UtcNow; // shown to the owner as "reconnect"
+            }
             _logger.LogWarning("WhatsApp send failed for conversation {ConversationId}: {Error}", conversation.Id, ex.GetType().Name);
         }
         await _db.SaveChangesAsync(CancellationToken.None);
@@ -55,7 +60,12 @@ public class WebhookIngest
     public async Task StoreAsync(byte[] body, CancellationToken ct)
     {
         var (messages, statuses) = WebhookParser.Parse(body);
-        foreach (var m in messages) await StoreMessageAsync(m, ct);
+        foreach (var m in messages)
+        {
+            // One insert at a time per number, so redeliveries never hit the unique indexes (whose errors quote ids).
+            using var gate = await Gate.EnterAsync("ingest:" + m.PhoneNumberId, ct);
+            await StoreMessageAsync(m, ct);
+        }
         foreach (var s in statuses) await StoreStatusAsync(s, ct);
     }
 

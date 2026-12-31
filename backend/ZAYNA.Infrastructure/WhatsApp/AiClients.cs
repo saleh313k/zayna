@@ -13,6 +13,7 @@ public abstract class HttpAiClient : IAiChatClient
     protected readonly IConfiguration Config;
     protected HttpAiClient(IHttpClientFactory http, IConfiguration config) { _http = http; Config = config; }
 
+    public TimeSpan RetryDelay { get; set; } = TimeSpan.FromSeconds(2);
     public bool IsConfigured => !string.IsNullOrWhiteSpace(Config["Ai:ApiKey"]) && !string.IsNullOrWhiteSpace(Config["Ai:Model"]);
     protected string BaseUrl(string fallback) => Config["Ai:BaseUrl"] is { Length: > 0 } url ? url.TrimEnd('/') : fallback;
     public abstract Task<AiReply> CompleteAsync(string system, IReadOnlyList<AiTurn> turns, IReadOnlyList<AiToolSpec> tools, CancellationToken ct);
@@ -20,12 +21,17 @@ public abstract class HttpAiClient : IAiChatClient
     protected async Task<JsonElement> PostAsync(string url, JsonNode body, Action<HttpRequestMessage> auth, CancellationToken ct)
     {
         using var client = _http.CreateClient("whatsapp-ai");
-        using var request = new HttpRequestMessage(HttpMethod.Post, url) { Content = JsonContent.Create(body) };
-        auth(request);
-        using var response = await client.SendAsync(request, ct);
-        if (!response.IsSuccessStatusCode)
-            throw new HttpRequestException($"AI provider returned {(int)response.StatusCode}.");
-        return await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken: ct);
+        for (var attempt = 0; ; attempt++)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Post, url) { Content = JsonContent.Create(body) };
+            auth(request);
+            using var response = await client.SendAsync(request, ct);
+            var status = (int)response.StatusCode;
+            if (response.IsSuccessStatusCode) return await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken: ct);
+            // One retry for overload; after that the caller hands the conversation to staff.
+            if (attempt > 0 || (status != 429 && status < 500)) throw new HttpRequestException($"AI provider returned {status}.");
+            await Task.Delay(RetryDelay, ct);
+        }
     }
 }
 

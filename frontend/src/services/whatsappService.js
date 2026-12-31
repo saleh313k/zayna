@@ -10,5 +10,6 @@ export const whatsappService = {
   messages: async (id) => (await api.get(`${base}/conversations/${id}/messages`)).data,
   setHuman: async (id, human) => (await api.post(`${base}/conversations/${id}/${human ? 'takeover' : 'release'}`)).data,
   reply: async (id, text) => (await api.post(`${base}/conversations/${id}/reply`, { text })).data,
+  erase: async (id) => (await api.delete(`${base}/conversations/${id}`)).data,
   stats: async () => (await api.get(`${base}/stats`)).data,
 };

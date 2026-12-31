@@ -16,7 +16,9 @@ namespace Zayna.API.Controllers
         private const int MaxBodyBytes = 3 * 1024 * 1024;
         private readonly IConfiguration _config;
         private readonly WebhookIngest _ingest;
-        public WhatsAppWebhookController(IConfiguration config, WebhookIngest ingest) { _config = config; _ingest = ingest; }
+        private readonly ILogger<WhatsAppWebhookController> _logger;
+        public WhatsAppWebhookController(IConfiguration config, WebhookIngest ingest, ILogger<WhatsAppWebhookController> logger)
+        { _config = config; _ingest = ingest; _logger = logger; }
 
         [HttpGet]
         public IActionResult Verify([FromQuery(Name = "hub.mode")] string? mode,
@@ -40,6 +42,12 @@ namespace Zayna.API.Controllers
                 return Unauthorized();
             try { await _ingest.StoreAsync(body, ct); }
             catch (JsonException) { return BadRequest(); }
+            catch (Exception ex) when (!ct.IsCancellationRequested)
+            {
+                // Not left to the global handler, which logs messages that can quote contact ids. 500 makes Meta retry.
+                _logger.LogError("Webhook storage failed: {Error}", ex.GetType().Name);
+                return StatusCode(500);
+            }
             return Ok(); // Replies are produced by WhatsAppWorker, so Meta is answered quickly.
         }
     }

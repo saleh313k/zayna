@@ -58,6 +58,7 @@ services:
       WhatsApp__EmbeddedSignupConfigId: ${WHATSAPP_CONFIG_ID:-}
       WhatsApp__VerifyToken: ${WHATSAPP_VERIFY_TOKEN:-}
       WhatsApp__TokenEncryptionKey: ${WHATSAPP_TOKEN_KEY:-}
+      WhatsApp__RetentionDays: ${WHATSAPP_RETENTION_DAYS:-90}
       Ai__Provider: ${AI_PROVIDER:-}
       Ai__ApiKey: ${AI_API_KEY:-}
       Ai__Model: ${AI_MODEL:-}

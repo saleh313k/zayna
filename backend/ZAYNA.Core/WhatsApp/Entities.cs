@@ -15,6 +15,8 @@ public class WhatsAppConnection
     public string? VerifiedName { get; set; }
     public string? EncryptedAccessToken { get; set; }
     public ConnectionStatus Status { get; set; }
+    /// <summary>Set when Meta reports the token expired or revoked; cleared by reconnecting.</summary>
+    public DateTime? TokenInvalidAt { get; set; }
     public bool AssistantEnabled { get; set; }
     /// <summary>"auto", "en" or "ar".</summary>
     public string Language { get; set; } = "auto";

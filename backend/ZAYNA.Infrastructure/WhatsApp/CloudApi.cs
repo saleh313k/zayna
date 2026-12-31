@@ -77,17 +77,54 @@ public class CloudApi : IWhatsAppApi
     private async Task<JsonElement> CallAsync(HttpMethod method, string url, string? token, object? body, CancellationToken ct)
     {
         // A client without the default factory logging: request URLs can carry the app secret and code.
+        for (var attempt = 0; ; attempt++)
+        {
+            try { return await SendOnceAsync(method, url, token, body, ct); }
+            // Only rate limits are retried: Meta refused the request, so repeating it cannot duplicate a message.
+            catch (AppException ex) when (ex.Code == "META_RATE_LIMITED" && attempt < 2)
+            {
+                await Task.Delay(RetryDelay * (attempt * 3 + 1), ct);
+            }
+        }
+    }
+
+    /// <summary>Base back-off (1s, then 4s).</summary>
+    public TimeSpan RetryDelay { get; set; } = TimeSpan.FromSeconds(1);
+
+    private async Task<JsonElement> SendOnceAsync(HttpMethod method, string url, string? token, object? body, CancellationToken ct)
+    {
         using var client = _http.CreateClient("whatsapp");
         using var request = new HttpRequestMessage(method, url);
         if (token != null) request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
         if (body != null) request.Content = JsonContent.Create(body);
-        using var response = await client.SendAsync(request, ct);
-        var content = await response.Content.ReadAsStringAsync(ct);
+        HttpResponseMessage response;
+        string content;
+        try
+        {
+            response = await client.SendAsync(request, ct);
+            content = await response.Content.ReadAsStringAsync(ct);
+        }
+        // Outcome unknown (the request may have arrived): never retried. The inner error is dropped on purpose.
+        catch (Exception e) when (e is HttpRequestException || (e is TaskCanceledException && !ct.IsCancellationRequested))
+        {
+            throw new AppException("META_UNREACHABLE", "Could not reach WhatsApp.", 502);
+        }
+        using var owned = response;
         if (!response.IsSuccessStatusCode)
         {
             var message = "Meta rejected the request.";
-            try { message = JsonDocument.Parse(content).RootElement.GetProperty("error").GetProperty("message").GetString() ?? message; }
+            var code = 0;
+            try
+            {
+                var error = JsonDocument.Parse(content).RootElement.GetProperty("error");
+                if (error.TryGetProperty("code", out var c)) c.TryGetInt32(out code);
+                message = error.GetProperty("message").GetString() ?? message;
+            }
             catch (Exception e) when (e is JsonException or KeyNotFoundException or InvalidOperationException) { }
+            if (code == 190)
+                throw new AppException("META_TOKEN_INVALID", "The WhatsApp connection expired or was revoked. Reconnect it.", 409);
+            if (code is 4 or 80007 or 130429 or 131056)
+                throw new AppException("META_RATE_LIMITED", "WhatsApp is limiting messages right now. Try again shortly.", 429);
             throw new AppException("META_API_ERROR", message, 502);
         }
         return JsonDocument.Parse(content).RootElement.Clone();
