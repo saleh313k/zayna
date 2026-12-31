@@ -174,6 +174,10 @@ public class ApplicationDbContext : DbContext
                 .OnDelete(DeleteBehavior.Restrict);
             
             entity.Property(e => e.TotalPrice).HasColumnType("decimal(18,3)");
+
+            // Two requests changing the same booking at once (cancel vs complete, double "Completed") must not both
+            // succeed: the UPDATE only applies while the status is still the one that was read. No schema change.
+            entity.Property(e => e.Status).IsConcurrencyToken();
             entity.HasIndex(e => e.BookingDate);
 
             // Plain index on the foreign key, stated explicitly. Without it EF treats the composite index below as covering

@@ -165,7 +165,16 @@ namespace Zayna.API.Controllers
 
             if (paymentType == PaymentType.Online)
             {
-                var (success, transactionId, checkoutUrl) = await _paymentService.CreatePaymentAsync(created);
+                var (success, transactionId, checkoutUrl) = (false, (string?)null, (string?)null);
+                try
+                {
+                    (success, transactionId, checkoutUrl) = await _paymentService.CreatePaymentAsync(created);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "Payment initialisation failed for booking {BookingId}", created.Id);
+                }
+
                 if (success)
                 {
                     return Ok(new { success = true, booking = ToDto(created, forCustomer: true, includeCustomer: false), checkoutUrl, transactionId });

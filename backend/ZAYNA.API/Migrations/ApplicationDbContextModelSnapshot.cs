@@ -118,6 +118,7 @@ namespace ZAYNA.API.Migrations
                         .HasColumnType("time");
 
                     b.Property<int>("Status")
+                        .IsConcurrencyToken()
                         .HasColumnType("int");
 
                     b.Property<Guid>("StylistId")
