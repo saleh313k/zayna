@@ -157,7 +157,35 @@
     "clickToShowNumber": "Click to Show",
     "view_on_map": "View on Google Maps",
     "map_cta": "Ready to visit {{name}}?",
-    "settings": "Settings"
+    "settings": "Settings",
+    "bookNow": "Book now",
+    "bookAppointment": "Book an appointment",
+    "bookOnlineDesc": "Choose a service, stylist and time online.",
+    "browseSalons": "Browse all salons",
+    "callToBook": "Call to book",
+    "callToBookDesc": "Call the salon to check availability and book your visit.",
+    "claimDesc": "Claim this page to manage your profile.",
+    "claimThisPage": "Claim this page",
+    "closed": "Closed",
+    "contactInfo": "Contact",
+    "faq": "Frequently asked questions",
+    "getDirections": "Get directions",
+    "linkCopied": "Link copied",
+    "location": "Location",
+    "moreSalons": "More salons in {{city}}",
+    "viewAllInCity": "View all salons in {{city}}",
+    "notFound": "Salon not found",
+    "notFoundDesc": "This page may have moved or been removed.",
+    "loadError": "Could not load salons.",
+    "cityFilter": "Showing salons in {{city}}",
+    "showAll": "Show all",
+    "share": "Share this salon",
+    "showPhone": "Show phone number",
+    "today": "Today",
+    "website": "Website",
+    "workingHours": "Opening hours",
+    "ratingLabel": "Rated {{rating}} out of 5",
+    "reviewCount": "Reviews: {{n}}"
   },
   "stylist": {
     "dashboard": "Stylist Dashboard",
@@ -326,7 +354,11 @@
     "success": "Success",
     "confirm": "Confirm",
     "viewDetails": "View Details",
-    "close": "Close"
+    "close": "Close",
+    "back": "Back",
+    "next": "Next",
+    "previous": "Previous",
+    "retry": "Try again"
   },
   "footer": {
     "copyright": "© {{year}} Zayna. All rights reserved.",
@@ -509,7 +541,9 @@
     "pricingCustomerFeature3": "Manage your bookings",
     "pricingOwnerFeature1": "Unlimited bookings",
     "pricingOwnerFeature2": "Unlimited staff",
-    "pricingOwnerFeature3": "All branches included"
+    "pricingOwnerFeature3": "All branches included",
+    "bookable": "Online booking",
+    "salonLoadError": "Could not load salons. Please try again."
   },
   "salonRegistration": {
     "title": "Register your salon",
@@ -772,5 +806,38 @@
     "TOO_MANY_ATTEMPTS": "Too many attempts. Please wait and try again.",
     "USER_DISABLED": "This account has been disabled.",
     "WEAK_PASSWORD": "Use 8 to 128 characters, not your email, and different from your old password."
+  },
+  "claim": {
+    "title": "Claim your salon",
+    "subtitle": "Send us your details on WhatsApp so we can confirm you own this business.",
+    "ownerName": "Your name",
+    "phone": "Phone number",
+    "business": "Business name",
+    "city": "City",
+    "submit": "Continue on WhatsApp",
+    "messageIntro": "Hello, I want to claim my salon on Zayna.",
+    "pressSend": "Your request is not sent until you press send in WhatsApp.",
+    "openAgain": "Open WhatsApp",
+    "newSalon": "Not listed yet?",
+    "register": "Register your salon"
+  },
+  "faq": {
+    "onlineBooking": {
+      "q": "Does {{name}} accept online bookings?",
+      "a_yes": "Yes, you can book {{name}} online.",
+      "a_no": "{{name}} takes bookings by phone. Call {{phone}}."
+    },
+    "hoursToday": {
+      "q": "What are {{name}}'s hours today?",
+      "a": "Today: {{hours}}"
+    },
+    "location": {
+      "q": "Where is {{name}}?",
+      "a": "{{name}} is at {{address}}."
+    },
+    "phone": {
+      "q": "What is the phone number for {{name}}?",
+      "a": "Call {{phone}}."
+    }
   }
 }

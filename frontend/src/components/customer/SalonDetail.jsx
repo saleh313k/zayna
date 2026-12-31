@@ -66,46 +66,26 @@ const parseOpeningHours = (str) => {
 
 
 const buildFAQItems = (salon, t, parsedHours) => {
+  const name = salon.name;
   const faqs = [];
 
-  // Booking
   if (salon.isActive) {
-    faqs.push({
-      q: t('faq.onlineBooking.q', `Does ${salon.name} accept online bookings?`),
-      a: t('faq.onlineBooking.a_yes', `Yes, you can book an appointment at ${salon.name} directly online through our platform — no phone call needed.`),
-    });
+    faqs.push({ q: t('faq.onlineBooking.q', { name }), a: t('faq.onlineBooking.a_yes', { name }) });
   } else if (salon.phone) {
-    faqs.push({
-      q: t('faq.onlineBooking.q', `Does ${salon.name} accept online bookings?`),
-      a: t('faq.onlineBooking.a_no', `${salon.name} currently accepts bookings by phone. Call ${salon.phone} to reserve your appointment.`),
-    });
+    faqs.push({ q: t('faq.onlineBooking.q', { name }), a: t('faq.onlineBooking.a_no', { name, phone: salon.phone }) });
   }
 
-  // Hours today
   const todayName = new Date().toLocaleDateString('en-US', { weekday: 'long' });
   const todayEntry = parsedHours.find((e) => e.day === todayName);
   if (todayEntry) {
-    faqs.push({
-      q: t('faq.hoursToday.q', `What are ${salon.name}'s opening hours today?`),
-      a: t('faq.hoursToday.a', `Today (${todayName}), ${salon.name} is open: ${todayEntry.hours}.`),
-    });
+    faqs.push({ q: t('faq.hoursToday.q', { name }), a: t('faq.hoursToday.a', { hours: todayEntry.hours }) });
   }
 
-  // Location
   if (salon.address) {
-    faqs.push({
-      q: t('faq.location.q', `Where is ${salon.name} located?`),
-      a: t('faq.location.a', `${salon.name} is located at ${salon.address}${salon.city ? ', ' + salon.city : ''}, Oman.`),
-    });
+    faqs.push({ q: t('faq.location.q', { name }), a: t('faq.location.a', { name, address: salon.address }) });
   }
 
-  // Phone
-  if (salon.phone) {
-    faqs.push({
-      q: t('faq.phone.q', `What is the phone number for ${salon.name}?`),
-      a: t('faq.phone.a', `You can reach ${salon.name} at ${salon.phone}.`),
-    });
-  }
+  // The phone number is only shown to signed-in visitors (contact card), so it is not repeated here.
 
   return faqs;
 };
@@ -173,26 +153,31 @@ const buildFAQSchema = (faqs) => ({
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
 
-const RatingStars = ({ rating, reviews }) => (
-  <div className="flex items-center gap-1" aria-label={`Rated ${rating} out of 5`}>
-    {[1, 2, 3, 4, 5].map((star) => (
-      <FiStar key={star} className={`w-4 h-4 ${star <= Math.round(rating) ? 'fill-accent text-accent' : 'text-gray-300'}`} />
-    ))}
-    <span className="ml-1 font-semibold text-primary">{Number(rating).toFixed(1)}</span>
-    {reviews != null && (
-      <span className="text-gray-500 text-sm ml-1">
-        ({reviews} {reviews === 1 ? 'review' : 'reviews'})
-      </span>
-    )}
-  </div>
-);
+const RatingStars = ({ rating, reviews }) => {
+  const { t } = useTranslation();
+  return (
+    <div className="flex items-center gap-1" role="img" aria-label={t('salon.ratingLabel', { rating })}>
+      {[1, 2, 3, 4, 5].map((star) => (
+        <FiStar key={star} className={`w-4 h-4 ${star <= Math.round(rating) ? 'fill-accent text-accent' : 'text-gray-300'}`} />
+      ))}
+      <span className="ms-1 font-semibold text-primary">{Number(rating).toFixed(1)}</span>
+      {reviews != null && <span className="text-gray-500 text-sm ms-2">{t('salon.reviewCount', { n: reviews })}</span>}
+    </div>
+  );
+};
+
+// The directory stores English day names; show them in the visitor's language (2024-01-07 was a Sunday).
+const dayLabel = (day, lang) => {
+  const i = DAY_ORDER.indexOf(day);
+  return i < 0 ? day : new Date(2024, 0, 7 + i).toLocaleDateString(lang, { weekday: 'long' });
+};
 
 const FAQItem = ({ q, a }) => {
   const [open, setOpen] = useState(false);
   return (
     <div className="border-b last:border-0">
       <button
-        className="w-full flex items-center justify-between py-3 text-left gap-4"
+        className="w-full flex items-center justify-between py-3 text-start gap-4"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
       >
@@ -220,34 +205,44 @@ const SalonDetail = () => {
   const [salon,         setSalon        ] = useState(null);
   const [loading,       setLoading      ] = useState(true);
   const [notFound,      setNotFound     ] = useState(false);
+  const [loadError,     setLoadError    ] = useState(false);
+  const [attempt,       setAttempt      ] = useState(0);
   const [phoneRevealed, setPhoneRevealed] = useState(false);
   const [shareMsg,      setShareMsg     ] = useState('');
 
   // ── Fetch ──────────────────────────────────────────────────────────────
   useEffect(() => {
     const fetchSalon = async () => {
+      setLoading(true);
+      setNotFound(false);
+      setLoadError(false);
       try {
         const data = await salonService.getPublicSalonById(salonId);
-        if (!data) { setNotFound(true); return; }
-        setSalon(data);
-      } catch {
-        setNotFound(true);
+        if (!data) setNotFound(true);
+        else setSalon(data);
+      } catch (error) {
+        if ([400, 404].includes(error.response?.status)) setNotFound(true);
+        else setLoadError(true);
       } finally {
         setLoading(false);
       }
     };
     fetchSalon();
-  }, [salonId]);
+  }, [salonId, attempt]);
 
   // ── Share ──────────────────────────────────────────────────────────────
   const handleShare = useCallback(async () => {
     const url = window.location.href;
-    if (navigator.share) {
-      await navigator.share({ title: salon?.name, url });
-    } else {
-      await navigator.clipboard.writeText(url);
-      setShareMsg(t('salon.linkCopied', 'Link copied!'));
-      setTimeout(() => setShareMsg(''), 2500);
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: salon?.name, url });
+      } else {
+        await navigator.clipboard.writeText(url);
+        setShareMsg(t('salon.linkCopied'));
+        setTimeout(() => setShareMsg(''), 2500);
+      }
+    } catch {
+      // The visitor closed the share sheet, or the browser refused clipboard access.
     }
   }, [salon, t]);
 
@@ -259,6 +254,17 @@ const SalonDetail = () => {
           <div className="spinner" role="status">
             <span className="sr-only">{t('common.loading', 'Loading…')}</span>
           </div>
+        </div>
+      </Layout>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <Layout>
+        <div className="max-w-xl mx-auto card text-center py-12" role="alert">
+          <p className="text-red-600 mb-4">{t('salon.loadError')}</p>
+          <button type="button" className="btn-outline" onClick={() => setAttempt((n) => n + 1)}>{t('admin.retry')}</button>
         </div>
       </Layout>
     );
@@ -317,10 +323,6 @@ const SalonDetail = () => {
         <meta name="description"  content={metaDesc} />
         <link rel="canonical"     href={canonical} />
 
-        <link rel="alternate" hreflang="en"        href={`${window.location.origin}/en/salons/${salonCity}/${salonSlug}`} />
-        <link rel="alternate" hreflang="ar"        href={`${window.location.origin}/ar/salons/${salonCity}/${salonSlug}`} />
-        <link rel="alternate" hreflang="x-default" href={canonical} />
-
         <meta property="og:type"             content="business.business" />
         <meta property="og:title"            content={pageTitle} />
         <meta property="og:description"      content={metaDesc} />
@@ -369,7 +371,7 @@ const SalonDetail = () => {
           )}
 
           {/* Status badge */}
-          <div className="absolute top-4 left-4">
+          <div className="absolute top-4 start-4">
             {salon.isActive ? (
               <span className="flex items-center gap-1 bg-green-600 text-white text-xs font-semibold px-3 py-1.5 rounded-full shadow">
                 <FiCheckCircle className="w-3 h-3" />
@@ -386,12 +388,12 @@ const SalonDetail = () => {
           <button
             onClick={handleShare}
             aria-label={t('salon.share', 'Share this salon')}
-            className="absolute top-4 right-4 bg-white/80 hover:bg-white transition rounded-full p-2 shadow"
+            className="absolute top-4 end-4 bg-white/80 hover:bg-white transition rounded-full p-2 shadow"
           >
             <FiShare2 className="w-4 h-4 text-primary" />
           </button>
           {shareMsg && (
-            <div className="absolute top-14 right-4 bg-black text-white text-xs px-3 py-1.5 rounded-lg shadow">
+            <div className="absolute top-14 end-4 bg-black text-white text-xs px-3 py-1.5 rounded-lg shadow">
               {shareMsg}
             </div>
           )}
@@ -427,9 +429,9 @@ const SalonDetail = () => {
                     return (
                       <div key={day} className={`flex justify-between py-2.5 text-sm ${isToday ? 'font-semibold' : ''}`}>
                         <span className={isToday ? 'text-accent' : 'text-primary'}>
-                          {day}
+                          {dayLabel(day, i18n.language)}
                           {isToday && (
-                            <span className="ml-2 text-xs bg-accent/10 text-accent px-2 py-0.5 rounded-full">
+                            <span className="ms-2 text-xs bg-accent/10 text-accent px-2 py-0.5 rounded-full">
                               {t('salon.today', 'Today')}
                             </span>
                           )}
@@ -473,13 +475,13 @@ const SalonDetail = () => {
             */}
             <section aria-labelledby="nearby-heading">
               <h2 id="nearby-heading" className="text-xl font-semibold text-primary mb-2">
-                {t('salon.moreSalons', `More salons in ${salonCity}`)}
+                {t('salon.moreSalons', { city: salonCity })}
               </h2>
               <Link
                 to={`/salons?city=${encodeURIComponent(salonCity)}`}
                 className="text-sm text-primary hover:underline"
               >
-                {t('salon.viewAllInCity', `View all salons in ${salonCity}`)} →
+                {t('salon.viewAllInCity', { city: salonCity })}
               </Link>
             </section>
 
@@ -520,7 +522,7 @@ const SalonDetail = () => {
                     }
                     setPhoneRevealed(true);
                   }}
-                  onKeyDown={(e) => { if (e.key === 'Enter' && !user) navigate('/login'); }}
+                  onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.click(); }}
                 >
                   <FiPhone className="w-4 h-4 flex-shrink-0 text-accent" />
                   {!user ? (
@@ -574,7 +576,7 @@ const SalonDetail = () => {
 
               {salon.isActive ? (
                 <Link
-                  to={`/salon/${salon.id}/book`}
+                  to="/book"
                   className="flex items-center justify-center gap-2 w-full bg-white text-primary font-semibold py-3 rounded-xl hover:bg-accent hover:text-white transition"
                 >
                   <FiCalendar className="w-4 h-4" />
@@ -620,7 +622,7 @@ const SalonDetail = () => {
                   to={`/claim/${salon.id}`}
                   className="inline-block mt-1 w-full text-center bg-primary/10 text-primary font-semibold py-2.5 rounded-xl hover:bg-primary hover:text-white transition text-sm"
                 >
-                  {t('salon.claimThisPage', "Claim This Page – It's Free For 14 Days")}
+                  {t('salon.claimThisPage')}
                 </Link>
               </div>
             )}

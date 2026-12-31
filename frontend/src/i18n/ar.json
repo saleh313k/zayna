@@ -157,7 +157,35 @@
     "unclaimed": "اتصل للحجز",
     "verified": "مُوَثَّق",
     "callToBookTooltip": "الحجز عبر الإنترنت غير متاح. يرجى الاتصال للحجز.",
-    "clickToShowNumber": "انقر للعرض"
+    "clickToShowNumber": "انقر للعرض",
+    "bookNow": "احجزي الآن",
+    "bookAppointment": "احجزي موعداً",
+    "bookOnlineDesc": "اختاري الخدمة والمصففة والوقت عبر الإنترنت.",
+    "browseSalons": "تصفحي كل الصالونات",
+    "callToBook": "اتصلي للحجز",
+    "callToBookDesc": "اتصلي بالصالون لمعرفة المواعيد المتاحة والحجز.",
+    "claimDesc": "طالب بملكية الصفحة لإدارة ملف صالونك.",
+    "claimThisPage": "طالب بهذه الصفحة",
+    "closed": "مغلق",
+    "contactInfo": "التواصل",
+    "faq": "الأسئلة الشائعة",
+    "getDirections": "الاتجاهات",
+    "linkCopied": "تم نسخ الرابط",
+    "location": "الموقع",
+    "moreSalons": "صالونات أخرى في {{city}}",
+    "viewAllInCity": "عرض كل الصالونات في {{city}}",
+    "notFound": "الصالون غير موجود",
+    "notFoundDesc": "ربما نُقلت هذه الصفحة أو حُذفت.",
+    "loadError": "تعذر تحميل الصالونات.",
+    "cityFilter": "عرض الصالونات في {{city}}",
+    "showAll": "عرض الكل",
+    "share": "مشاركة الصالون",
+    "showPhone": "إظهار رقم الهاتف",
+    "today": "اليوم",
+    "website": "الموقع الإلكتروني",
+    "workingHours": "ساعات العمل",
+    "ratingLabel": "التقييم {{rating}} من 5",
+    "reviewCount": "التقييمات: {{n}}"
   },
   "stylist": {
     "dashboard": "لوحة تحكم المصفف",
@@ -326,7 +354,11 @@
     "success": "نجح",
     "confirm": "تأكيد",
     "viewDetails": "عرض التفاصيل",
-    "close": "إغلاق"
+    "close": "إغلاق",
+    "back": "رجوع",
+    "next": "التالي",
+    "previous": "السابق",
+    "retry": "حاولي مرة أخرى"
   },
   "footer": {
     "copyright": "© {{year}} زَيْنَة. جميع الحقوق محفوظة.",
@@ -506,7 +538,9 @@
     "pricingCustomerFeature3": "أدِر حجوزاتك",
     "pricingOwnerFeature1": "حجوزات غير محدودة",
     "pricingOwnerFeature2": "عدد غير محدود من الموظفين",
-    "pricingOwnerFeature3": "شامل لجميع الفروع"
+    "pricingOwnerFeature3": "شامل لجميع الفروع",
+    "bookable": "حجز عبر الإنترنت",
+    "salonLoadError": "تعذر تحميل الصالونات. حاولي مرة أخرى."
   },
   "salonRegistration": {
     "title": "سجّل صالونك",
@@ -769,5 +803,38 @@
     "TOO_MANY_ATTEMPTS": "محاولات كثيرة. يرجى الانتظار ثم المحاولة.",
     "USER_DISABLED": "تم تعطيل هذا الحساب.",
     "WEAK_PASSWORD": "استخدمي من 8 إلى 128 حرفاً، ليس بريدك الإلكتروني، ومختلفة عن القديمة."
+  },
+  "claim": {
+    "title": "طالب بملكية صالونك",
+    "subtitle": "أرسل لنا بياناتك عبر واتساب لنتأكد من ملكيتك لهذا النشاط.",
+    "ownerName": "اسمك",
+    "phone": "رقم الهاتف",
+    "business": "اسم النشاط",
+    "city": "المدينة",
+    "submit": "المتابعة عبر واتساب",
+    "messageIntro": "مرحباً، أريد المطالبة بملكية صالوني على زينة.",
+    "pressSend": "لن يُرسل طلبك حتى تضغط إرسال في واتساب.",
+    "openAgain": "فتح واتساب",
+    "newSalon": "صالونك غير مدرج؟",
+    "register": "سجّل صالونك"
+  },
+  "faq": {
+    "onlineBooking": {
+      "q": "هل يقبل {{name}} الحجز عبر الإنترنت؟",
+      "a_yes": "نعم، يمكنك الحجز في {{name}} عبر الإنترنت.",
+      "a_no": "يستقبل {{name}} الحجوزات بالهاتف: {{phone}}."
+    },
+    "hoursToday": {
+      "q": "ما ساعات عمل {{name}} اليوم؟",
+      "a": "اليوم: {{hours}}"
+    },
+    "location": {
+      "q": "أين يقع {{name}}؟",
+      "a": "يقع {{name}} في {{address}}."
+    },
+    "phone": {
+      "q": "ما رقم هاتف {{name}}؟",
+      "a": "اتصلي على {{phone}}."
+    }
   }
 }
