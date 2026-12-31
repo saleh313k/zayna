@@ -309,6 +309,50 @@ namespace Zayna.API.Controllers
             return Ok(new { success = true, message = "Booking cancelled successfully" });
         }
 
+        // =====================================================================
+        // RESCHEDULE
+        // =====================================================================
+
+        /// <summary>Free start times the booking could move to on a date (yyyy-MM-dd).</summary>
+        [Authorize(Roles = "Customer,Salon,Admin")]
+        [HttpGet("{id:guid}/reschedule-slots")]
+        public async Task<IActionResult> GetRescheduleSlots(Guid id, [FromQuery] DateOnly date)
+        {
+            var booking = await _bookingService.GetBookingByIdAsync(id);
+            if (booking == null || !await CanManageBookingAsync(booking))
+                return NotFound(new { success = false, code = "BOOKING_NOT_FOUND", message = "Booking not found." });
+
+            var slots = await _bookingService.GetRescheduleSlotsAsync(id, date.ToDateTime(TimeOnly.MinValue));
+            return Ok(new { success = true, slots = slots.Select(t => t.ToString(@"hh\:mm\:ss")).ToList() });
+        }
+
+        [Authorize(Roles = "Customer,Salon,Admin")]
+        [HttpPut("{id:guid}/reschedule")]
+        public async Task<IActionResult> RescheduleBooking(Guid id, [FromBody] RescheduleBookingRequest request)
+        {
+            var booking = await _bookingService.GetBookingByIdAsync(id);
+            if (booking == null || !await CanManageBookingAsync(booking))
+                return NotFound(new { success = false, code = "BOOKING_NOT_FOUND", message = "Booking not found." });
+
+            var isCustomer = User.IsInRole("Customer");
+            var previousStart = booking.BookingDate.Date + booking.StartTime;
+            var moved = await _bookingService.RescheduleBookingAsync(
+                id, request.BookingDate.ToDateTime(TimeOnly.MinValue), request.StartTime, byCustomer: isCustomer);
+            if (moved == null)
+                return NotFound(new { success = false, code = "BOOKING_NOT_FOUND", message = "Booking not found." });
+
+            try
+            {
+                await _notificationService.SendBookingRescheduledAsync(booking, previousStart, isCustomer);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Reschedule notification failed for booking {BookingId}", booking.Id);
+            }
+
+            return Ok(new { success = true, booking = ToDto(booking, isCustomer, includeCustomer: !isCustomer) });
+        }
+
         [Authorize(Roles = "Salon,Stylist,Admin")]
         [HttpPut("{id:guid}/status")]
         public async Task<IActionResult> UpdateBookingStatus(Guid id, [FromBody] UpdateBookingStatusRequest request)
@@ -396,6 +440,8 @@ namespace Zayna.API.Controllers
     /// BookingDate is a calendar date ("yyyy-MM-dd", salon local date) and StartTime a local time ("HH:mm:ss"),
     /// so no time-zone conversion can shift the appointment to another day. CustomerId / price are never accepted.
     /// </summary>
+    public record RescheduleBookingRequest(DateOnly BookingDate, TimeSpan StartTime);
+
     public record CreateBookingRequest(
         Guid SalonId,
         Guid BranchId,

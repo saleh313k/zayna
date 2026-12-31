@@ -209,6 +209,35 @@ namespace ZAYNA.Infrastructure.Services
             await TrySendEmailAsync(booking, EmailTemplates.BookingCancelled(BookingEmailModel.FromBooking(booking)));
         }
 
+        public async Task SendBookingRescheduledAsync(Booking booking, DateTime previousStart, bool byCustomer)
+        {
+            var model = BookingEmailModel.FromBooking(booking);
+            var when = $"{booking.BookingDate:dd/MM/yyyy} {booking.StartTime.ToString(@"hh\:mm")}";
+            var before = previousStart.ToString("dd/MM/yyyy HH:mm", System.Globalization.CultureInfo.InvariantCulture);
+
+            var notification = new Notification
+            {
+                BookingId = booking.Id,
+                UserId = booking.Customer.UserId,
+                Title = "Booking Rescheduled",
+                TitleAr = "تم تغيير موعد الحجز",
+                Message = $"Your booking #{booking.BookingNumber} moved from {before} to {when}.",
+                MessageAr = $"تم نقل حجزك #{booking.BookingNumber} من {before} إلى {when}",
+                Type = NotificationType.BookingRescheduled
+            };
+            await _notificationRepository.AddAsync(notification);
+
+            await TrySendSmsAsync(booking, notification.Message);
+            await TrySendEmailAsync(booking, EmailTemplates.BookingRescheduled(model, previousStart));
+
+            if (byCustomer)
+                await NotifySalonOwnerAsync(booking, NotificationType.BookingRescheduled,
+                    "Booking moved by the customer", "نقل العميل موعد الحجز",
+                    $"Booking #{booking.BookingNumber} moved from {before} to {when}." + (model.NeedsConfirmation ? " Please confirm it." : ""),
+                    $"تم نقل الحجز #{booking.BookingNumber} من {before} إلى {when}" + (model.NeedsConfirmation ? ". يرجى تأكيده." : ""),
+                    EmailTemplates.BookingRescheduledForSalon(model, previousStart), "reschedule");
+        }
+
         public async Task<IEnumerable<Notification>> GetUserNotificationsAsync(Guid userId)
         {
             return await _notificationRepository.FindAsync(n => n.UserId == userId);
