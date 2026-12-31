@@ -6,12 +6,17 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
+import { useAuth } from '../../contexts/AuthContext';
+import { ROLES } from '../../constants/roles';
+import { apiError } from '../../utils/apiError';
 import Layout from '../common/Layout';
 import { authService } from '../../services/authService';
 
 const ChangePassword = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const backTo = user?.role === ROLES.SALON ? '/salon/dashboard' : '/profile';
   const [current, setCurrent] = useState('');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -29,14 +34,9 @@ const ChangePassword = () => {
       // All older sessions ended when the password changed; keep this browser signed in with the fresh token.
       if (result?.token) localStorage.setItem('token', result.token);
       toast.success(t('auth.passwordChanged', 'Your password has been changed.'));
-      navigate('/profile', { replace: true });
+      navigate(backTo, { replace: true });
     } catch (error) {
-      if (error.response?.status === 429) {
-        toast.error(t('auth.tooManyRequests', 'Too many attempts. Please wait a minute and try again.'));
-      } else {
-        // Server messages are specific and safe to show: wrong current password, weak password, Google-only account...
-        toast.error(error.response?.data?.message || t('common.error'));
-      }
+      toast.error(error.response?.data?.code === 'INVALID_CREDENTIALS' ? t('errors.currentPassword') : apiError(t, error));
     } finally {
       setBusy(false);
     }
@@ -88,7 +88,7 @@ const ChangePassword = () => {
             </button>
           </form>
           <p className="text-center text-sm mt-4">
-            <Link to="/profile" className="text-primary font-medium">{t('common.back', 'Back')}</Link>
+            <Link to={backTo} className="text-primary font-medium">{t('common.back', 'Back')}</Link>
           </p>
         </div>
       </div>

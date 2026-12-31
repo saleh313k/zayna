@@ -8,6 +8,7 @@ import { toast } from 'react-toastify';
 import { Link } from 'react-router-dom';
 import { Trans } from 'react-i18next';
 import { LegalLinks } from '../legal/LegalConsentNotice';
+import { apiError } from '../../utils/apiError';
 import { useAuth } from '../../contexts/AuthContext';
 
 // forcedMode: 'login' | 'register' locks the form to one mode and hides the tab switcher.
@@ -33,11 +34,7 @@ const EmailAuthForm = ({ defaultMode = 'login', forcedMode, role, salon, onSucce
       toast.success(t('auth.loginSuccess'));
       onSuccess?.(response);
     } catch (error) {
-      if (error.response?.status === 429) {
-        toast.error(t('auth.tooManyRequests', 'Too many attempts. Please wait a minute and try again.'));
-      } else {
-        toast.error(error.response?.data?.message || t('common.error'));
-      }
+      toast.error(apiError(t, error));
     } finally {
       setBusy(false);
     }
@@ -74,7 +71,8 @@ const EmailAuthForm = ({ defaultMode = 'login', forcedMode, role, salon, onSucce
           required
           minLength={2}
           maxLength={100}
-          placeholder={t('auth.fullName', 'Full name')}
+          aria-label={t('auth.fullName', 'Full name')}
+        placeholder={t('auth.fullName', 'Full name')}
           value={fullName}
           onChange={(e) => setFullName(e.target.value)}
         />
@@ -85,6 +83,7 @@ const EmailAuthForm = ({ defaultMode = 'login', forcedMode, role, salon, onSucce
         autoComplete="email"
         required
         maxLength={256}
+        aria-label={t('auth.email', 'Email')}
         placeholder={t('auth.email', 'Email')}
         value={email}
         onChange={(e) => setEmail(e.target.value)}
@@ -96,6 +95,7 @@ const EmailAuthForm = ({ defaultMode = 'login', forcedMode, role, salon, onSucce
         required
         minLength={isRegister ? 8 : undefined}
         maxLength={128}
+        aria-label={t('auth.password', 'Password')}
         placeholder={t('auth.password', 'Password')}
         value={password}
         onChange={(e) => setPassword(e.target.value)}

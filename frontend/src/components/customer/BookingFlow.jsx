@@ -12,6 +12,7 @@ import { FiClock, FiMapPin, FiUser, FiCheck } from 'react-icons/fi';
 import Layout from '../common/Layout';
 import SalonReviews from '../reviews/SalonReviews';
 import { StarDisplay } from '../reviews/StarRating';
+import { apiError } from '../../utils/apiError';
 import { bookingService } from '../../services/bookingService';
 import { formatBookingDate, formatMoney, hhmm, localized, toIsoDate } from '../../utils/bookingFormat';
 
@@ -31,6 +32,10 @@ const BookingFlow = () => {
   // --- salon picker (when no salonId in the URL) ---
   const [salons, setSalons] = useState([]);
   const [salonsLoading, setSalonsLoading] = useState(!salonId);
+
+  const [salonsError, setSalonsError] = useState(false);
+  const [salonsAttempt, setSalonsAttempt] = useState(0);
+  const [salonSearch, setSalonSearch] = useState('');
 
   // --- booking options for the chosen salon ---
   const [options, setOptions] = useState(null);
@@ -59,12 +64,14 @@ const BookingFlow = () => {
   useEffect(() => {
     if (salonId) return;
     let alive = true;
+    setSalonsLoading(true);
+    setSalonsError(false);
     bookingService.getBookableSalons()
       .then((d) => alive && setSalons(d.salons || []))
-      .catch(() => alive && setSalons([]))
+      .catch(() => alive && setSalonsError(true))
       .finally(() => alive && setSalonsLoading(false));
     return () => { alive = false; };
-  }, [salonId]);
+  }, [salonId, salonsAttempt]);
 
   // Load the options for the salon.
   useEffect(() => {
@@ -103,8 +110,11 @@ const BookingFlow = () => {
     return toIsoDate(d);
   }, [policy]);
 
+  // A typed date can ignore min/max, so check it here too.
+  const dateInRange = Boolean(date) && date >= today && date <= maxDate;
+
   const loadSlots = useCallback(async () => {
-    if (!stylistId || !serviceId || !date) return;
+    if (!stylistId || !serviceId || !dateInRange) return;
     const id = ++slotRequest.current;
     setSlotsLoading(true);
     setSlotsError(false);
@@ -117,7 +127,7 @@ const BookingFlow = () => {
     } finally {
       if (id === slotRequest.current) setSlotsLoading(false);
     }
-  }, [stylistId, serviceId, date]);
+  }, [stylistId, serviceId, date, dateInRange]);
 
   useEffect(() => {
     setStartTime('');
@@ -155,11 +165,14 @@ const BookingFlow = () => {
         window.location.href = data.checkoutUrl; // online payment (only when enabled on the server)
         return;
       }
-      toast.success(t('bookingFlow.booked', 'Your booking is confirmed!'));
+      // Only claim "confirmed" when the server says so (salons may confirm manually).
+      toast.success(data.booking.status === 1
+        ? t('bookingFlow.booked', 'Your booking is confirmed!')
+        : t('bookingFlow.requested'));
       navigate(`/booking/${data.booking.id}`, { replace: true, state: { justBooked: true } });
     } catch (e) {
       const code = e.response?.data?.code;
-      toast.error(e.response?.data?.message || t('common.error'));
+      toast.error(apiError(t, e));
       if (code === 'SLOT_UNAVAILABLE' || code === 'BOOKING_BUSY') {
         setStartTime('');
         setStep(2);
@@ -177,14 +190,29 @@ const BookingFlow = () => {
         <div className="max-w-5xl mx-auto">
           <h1 className="text-3xl font-bold text-primary mb-2">{t('bookingFlow.chooseSalon', 'Choose a salon')}</h1>
           <p className="text-gray-600 mb-8">{t('bookingFlow.chooseSalonHint', 'Salons you can book online with Zayna')}</p>
-          {salonsLoading ? <Spinner /> : salons.length === 0 ? (
+          {salons.length > 1 && (
+            <input
+              type="search"
+              aria-label={t('common.search')}
+              placeholder={t('common.search')}
+              value={salonSearch}
+              onChange={(e) => setSalonSearch(e.target.value)}
+              className="input-field max-w-md mb-6"
+            />
+          )}
+          {salonsLoading ? <Spinner /> : salonsError ? (
+            <div className="card text-center py-12" role="alert">
+              <p className="text-red-600 mb-4">{t('bookingFlow.salonsLoadError')}</p>
+              <button type="button" className="btn-outline" onClick={() => setSalonsAttempt((n) => n + 1)}>{t('admin.retry')}</button>
+            </div>
+          ) : salons.length === 0 ? (
             <div className="card text-center py-12">
               <p className="text-gray-500 mb-4">{t('bookingFlow.noSalons', 'No salons are accepting online bookings yet.')}</p>
               <Link to="/salons" className="btn-primary">{t('nav.salons', 'Salons')}</Link>
             </div>
           ) : (
             <div className="grid md:grid-cols-2 gap-6">
-              {salons.map((s) => (
+              {salons.filter((s) => `${s.name || ''} ${s.nameAr || ''} ${s.city || ''}`.toLowerCase().includes(salonSearch.trim().toLowerCase())).map((s) => (
                 <div key={s.id} className="card hover:shadow-xl transition-shadow">
                   <h2 className="text-xl font-semibold mb-1">{localized(lang, s.name, s.nameAr)}</h2>
                   <p className="text-sm text-gray-600 mb-2 flex items-center gap-2">
@@ -198,7 +226,7 @@ const BookingFlow = () => {
                     )}
                   </p>
                   <p className="text-sm text-gray-600 flex items-center mb-4">
-                    <FiMapPin className="mr-2 rtl:mr-0 rtl:ml-2" />{[s.city, s.address].filter(Boolean).join(' - ') || '-'}
+                    <FiMapPin className="me-2 shrink-0" />{[s.city, s.address].filter(Boolean).join(' - ') || '-'}
                   </p>
                   <div className="flex justify-between items-center">
                     <span className="text-sm text-gray-600">
@@ -282,15 +310,16 @@ const BookingFlow = () => {
           <div className="space-y-3">
             {options.services.map((s) => (
               <button
+                type="button"
                 key={s.id}
                 onClick={() => chooseService(s.id)}
-                className="card w-full text-left rtl:text-right hover:shadow-xl transition-shadow flex justify-between items-center"
+                className="card w-full text-start hover:shadow-xl transition-shadow flex justify-between items-center"
               >
                 <div>
                   <p className="font-semibold">{localized(lang, s.name, s.nameAr)}</p>
                   {s.description && <p className="text-sm text-gray-600">{s.description}</p>}
                   <p className="text-sm text-gray-500 flex items-center mt-1">
-                    <FiClock className="mr-1 rtl:mr-0 rtl:ml-1" />{s.durationMinutes} {t('bookingFlow.min', 'min')}
+                    <FiClock className="me-1" />{s.durationMinutes} {t('bookingFlow.min', 'min')}
                   </p>
                 </div>
                 <span className="font-semibold text-primary">{formatMoney(s.price)}</span>
@@ -310,7 +339,7 @@ const BookingFlow = () => {
                     <button
                       key={b.id}
                       onClick={() => chooseBranch(b.id)}
-                      className={`card text-left rtl:text-right ${branchId === b.id ? 'ring-2 ring-primary' : ''}`}
+                      className={`card text-start ${branchId === b.id ? 'ring-2 ring-primary' : ''}`}
                     >
                       <p className="font-semibold">{localized(lang, b.name, b.nameAr)}</p>
                       <p className="text-sm text-gray-600">{[b.city, b.address].filter(Boolean).join(' - ')}</p>
@@ -327,7 +356,7 @@ const BookingFlow = () => {
                     <button
                       key={s.id}
                       onClick={() => chooseStylist(s.id)}
-                      className="card text-left rtl:text-right hover:shadow-xl transition-shadow flex items-center gap-3"
+                      className="card text-start hover:shadow-xl transition-shadow flex items-center gap-3"
                     >
                       <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary"><FiUser /></div>
                       <div>
@@ -361,7 +390,11 @@ const BookingFlow = () => {
               />
             </div>
 
-            {date && (
+            {date && !dateInRange && (
+              <p className="text-red-600" role="alert">{t('bookingFlow.dateRange', { from: today, to: maxDate })}</p>
+            )}
+
+            {dateInRange && (
               <div>
                 <h3 className="font-semibold mb-2">{t('bookingFlow.availableTimes', 'Available times')}</h3>
                 {slotsLoading ? (
@@ -379,6 +412,7 @@ const BookingFlow = () => {
                       <button
                         key={s}
                         onClick={() => setStartTime(s)}
+                        aria-pressed={startTime === s}
                         className={`py-2 rounded-lg border ${startTime === s ? 'bg-primary text-white border-primary' : 'hover:border-primary'}`}
                       >
                         {hhmm(s)}
@@ -391,7 +425,7 @@ const BookingFlow = () => {
 
             <div className="flex gap-3">
               <button className="btn-outline" onClick={() => setStep(1)}>{t('wizard.back', 'Back')}</button>
-              <button className="btn-primary" disabled={!startTime} onClick={() => setStep(3)}>{t('wizard.next', 'Next')}</button>
+              <button className="btn-primary" disabled={!startTime || !dateInRange} onClick={() => setStep(3)}>{t('wizard.next', 'Next')}</button>
             </div>
           </div>
         )}
@@ -445,7 +479,9 @@ const BookingFlow = () => {
               <button className="btn-outline" disabled={submitting} onClick={() => setStep(2)}>{t('wizard.back', 'Back')}</button>
               <button className="btn-primary flex items-center gap-2" disabled={submitting} onClick={submit}>
                 <FiCheck />
-                {submitting ? t('common.loading', 'Loading...') : t('bookingFlow.confirm', 'Confirm booking')}
+                {submitting
+                  ? t('common.loading', 'Loading...')
+                  : policy?.autoConfirm === false ? t('bookingFlow.confirmRequest') : t('bookingFlow.confirm', 'Confirm booking')}
               </button>
             </div>
           </div>
@@ -460,7 +496,7 @@ const BookingFlow = () => {
 const Row = ({ label, value }) => (
   <div className="flex justify-between gap-4 text-sm">
     <span className="text-gray-600">{label}</span>
-    <span className="font-medium text-right rtl:text-left">{value}</span>
+    <span className="font-medium text-end">{value}</span>
   </div>
 );
 

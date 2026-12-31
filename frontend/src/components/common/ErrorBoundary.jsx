@@ -1,47 +1,33 @@
-// ============================================
-// src/components/common/ErrorBoundary.jsx
-// ============================================
+// Catches render errors and failed lazy-loaded chunks (e.g. after a new release) instead of a blank page.
 import React from 'react';
+import { withTranslation } from 'react-i18next';
 
 class ErrorBoundary extends React.Component {
   constructor(props) {
     super(props);
-    this.state = { hasError: false };
+    this.state = { failed: false };
   }
 
-  static getDerivedStateFromError(error) {
-    return { hasError: true };
+  static getDerivedStateFromError() {
+    return { failed: true };
   }
 
-  componentDidCatch(error, errorInfo) {
-    console.error('Error caught by boundary:', error, errorInfo);
+  componentDidUpdate(previous) {
+    // Navigating elsewhere clears the error.
+    if (this.state.failed && previous.resetKey !== this.props.resetKey) this.setState({ failed: false });
   }
 
   render() {
-    if (this.state.hasError) {
-      return (
-        <div className="min-h-screen flex items-center justify-center bg-background">
-          <div className="card max-w-md text-center">
-            <div className="text-6xl mb-4">😔</div>
-            <h1 className="text-2xl font-bold text-primary mb-2">
-              Oops! Something went wrong
-            </h1>
-            <p className="text-gray-600 mb-6">
-              We're sorry for the inconvenience. Please refresh the page or try again later.
-            </p>
-            <button
-              onClick={() => window.location.reload()}
-              className="btn-primary"
-            >
-              Refresh Page
-            </button>
-          </div>
-        </div>
-      );
-    }
-
-    return this.props.children;
+    const { t, children } = this.props;
+    if (!this.state.failed) return children;
+    return (
+      <div role="alert" className="min-h-[60vh] flex flex-col items-center justify-center gap-4 p-6 text-center">
+        <h1 className="text-2xl text-primary">{t('crash.title')}</h1>
+        <p className="text-gray-600">{t('crash.body')}</p>
+        <button type="button" className="btn-primary" onClick={() => window.location.reload()}>{t('crash.reload')}</button>
+      </div>
+    );
   }
 }
 
-export default ErrorBoundary;
+export default withTranslation()(ErrorBoundary);

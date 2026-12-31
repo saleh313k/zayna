@@ -5,7 +5,7 @@
 // Admin is configured by the operator and Stylists are added by their salon owner.
 // ============================================
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
 import Logo from '@/assets/img/logo.png';
@@ -15,23 +15,29 @@ import GoogleSignIn from './GoogleSignIn';
 import LegalConsentNotice from '../legal/LegalConsentNotice';
 import EmailAuthForm from './EmailAuthForm';
 import { homeForRole } from './Login';
+import { safePath } from '../../utils/safePath';
+import { apiError } from '../../utils/apiError';
 
 const emptySalon = { salonName: '', salonNameAr: '', contactPhone: '', city: '', addressLine: '' };
 
 const WizardRegistration = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const location = useLocation();
+  const destination = safePath(location.state?.from);
   const { user, loading, registerSalon } = useAuth();
 
-  const [role, setRole] = useState(null); // ROLES.CUSTOMER | ROLES.SALON
-  const [step, setStep] = useState(1);
+  // Someone who was on the way to book is registering as a customer.
+  const [role, setRole] = useState(() => {
+    if (location.state?.role === 'salon') return ROLES.SALON; // "Start your free trial" buttons
+    return destination?.startsWith('/book') ? ROLES.CUSTOMER : null;
+  }); // ROLES.CUSTOMER | ROLES.SALON
+  const [step, setStep] = useState(location.state?.role === 'salon' ? 2 : 1);
   const [salon, setSalon] = useState(emptySalon);
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(null); // null | 'customer' | 'salon'
 
   const isSalon = role === ROLES.SALON;
-  const accountStep = isSalon ? 3 : 2;
-  const totalSteps = accountStep;
 
   const stepLabels = isSalon
     ? [t('registration.stepType', 'Account type'), t('registration.stepSalon', 'Salon details'), t('registration.stepAccount', 'Create account')]
@@ -45,7 +51,7 @@ const WizardRegistration = () => {
       await registerSalon(salon);
       setDone('salon');
     } catch (error) {
-      toast.error(error.response?.data?.message || t('common.error'));
+      toast.error(apiError(t, error));
     } finally {
       setSubmitting(false);
     }
@@ -119,11 +125,12 @@ const WizardRegistration = () => {
             ? t('registration.salonSubmittedBody', 'Our team will review your salon. It will appear publicly and accept bookings once approved.')
             : t('registration.customerWelcomeBody', 'Your account is ready. You can now book appointments.')}
         </p>
+        {done === 'salon' && <p className="text-sm text-primary">{t('registration.trialNote')}</p>}
         <button
           className="btn-primary"
-          onClick={() => navigate(done === 'salon' ? '/salon/dashboard' : '/dashboard', { replace: true })}
+          onClick={() => navigate(done === 'salon' ? '/salon/dashboard' : destination || '/dashboard', { replace: true })}
         >
-          {t('registration.goDashboard', 'Go to my dashboard')}
+          {done === 'customer' && destination ? t('wizard.next') : t('registration.goDashboard', 'Go to my dashboard')}
         </button>
       </div>
     );
@@ -135,6 +142,7 @@ const WizardRegistration = () => {
           {roleCard(ROLES.CUSTOMER, '👤', t('auth.customer', 'Customer'), t('registration.customerDesc', 'Book salon appointments'))}
           {roleCard(ROLES.SALON, '💈', t('auth.salon', 'Salon owner'), t('registration.salonDesc', 'List and manage my salon'))}
         </div>
+        <p className="text-sm text-center text-gray-600">{t('registration.trialNote')}</p>
         <button type="button" className="btn-primary w-full" disabled={role === null} onClick={() => setStep(2)}>
           {t('wizard.next', 'Next')}
         </button>
@@ -149,6 +157,7 @@ const WizardRegistration = () => {
           setStep(3);
         }}
       >
+        <p className="rounded bg-primary/10 px-3 py-2 text-sm text-primary">{t('registration.trialNote')}</p>
         {salonField('salonName', t('salonRegistration.salonName', 'Salon name'), { required: true, minLength: 2, maxLength: 100 })}
         {salonField('salonNameAr', t('salonRegistration.salonNameAr', 'Salon name (Arabic, optional)'), { maxLength: 100, dir: 'rtl' })}
         {salonField('contactPhone', t('salonRegistration.contactPhone', 'Contact phone'), { required: true, minLength: 6, maxLength: 20, type: 'tel' })}

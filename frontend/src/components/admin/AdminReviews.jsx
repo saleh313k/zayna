@@ -7,6 +7,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
 import Layout from '../common/Layout';
+import { apiError } from '../../utils/apiError';
 import { adminService } from '../../services/adminService';
 import { StarDisplay } from '../reviews/StarRating';
 import { ErrorState, PaginationBar, Spinner, formatDate } from './adminUi';
@@ -58,7 +59,7 @@ const AdminReviews = () => {
         : t('admin.commentRemoved', 'Comment removed'));
       await load();
     } catch (e) {
-      toast.error(e.response?.data?.message || t('common.error'));
+      toast.error(apiError(t, e));
     } finally {
       setBusyId(null);
     }
@@ -109,7 +110,7 @@ const AdminReviews = () => {
             <p className="text-gray-600 py-6 text-center">{t('admin.noReviews', 'No reviews match your filters.')}</p>
           ) : (
             <div className={`overflow-x-auto ${loading ? 'opacity-60' : ''}`}>
-              <table className="w-full">
+              <table className="stack-table w-full">
                 <thead>
                   <tr className="border-b">
                     <th className="text-start py-3 px-4">{t('admin.date', 'Date')}</th>
@@ -123,19 +124,19 @@ const AdminReviews = () => {
                 <tbody>
                   {reviews.map((r) => (
                     <tr key={r.id} className="border-b hover:bg-gray-50 align-top">
-                      <td className="py-4 px-4 whitespace-nowrap">{formatDate(r.createdAt)}</td>
-                      <td className="py-4 px-4">{r.salonName || '-'}</td>
-                      <td className="py-4 px-4">
+                      <td data-label={t('admin.date', 'Date')} className="py-4 px-4 whitespace-nowrap">{formatDate(r.createdAt)}</td>
+                      <td data-label={t('admin.salon', 'Salon')} className="py-4 px-4">{r.salonName || '-'}</td>
+                      <td data-label={t('admin.customer', 'Customer')} className="py-4 px-4">
                         <p>{r.customerName || t('admin.deletedUser', 'Deleted user')}</p>
                         {r.bookingNumber && <p className="text-xs text-gray-500">#{r.bookingNumber}</p>}
                       </td>
-                      <td className="py-4 px-4"><StarDisplay value={r.rating} /></td>
-                      <td className="py-4 px-4 max-w-md">
+                      <td data-label={t('admin.rating', 'Rating')} className="py-4 px-4"><StarDisplay value={r.rating} /></td>
+                      <td data-label={t('admin.comment', 'Comment')} className="py-4 px-4 max-w-md">
                         {r.comment
                           ? <p className="whitespace-pre-wrap break-words text-sm">{r.comment}</p>
                           : <span className="text-gray-400">-</span>}
                       </td>
-                      <td className="py-4 px-4">
+                      <td data-label={t('admin.actions', 'Actions')} className="py-4 px-4">
                         <div className="flex flex-wrap gap-3 text-sm">
                           {r.comment && (
                             <button

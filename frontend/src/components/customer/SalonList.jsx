@@ -3,7 +3,7 @@
 // src/components/customer/SalonList.jsx
 // ============================================
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { salonService } from '../../services/salonService';
 import { bookingService } from '../../services/bookingService';
@@ -11,8 +11,7 @@ import { formatMoney, localized } from '../../utils/bookingFormat';
 import Layout from '../common/Layout';
 import { FiMapPin, FiPhone, FiStar } from 'react-icons/fi';
 import { useAuth } from '../../contexts/AuthContext';
-import { useNavigate } from 'react-router-dom';
-import { toSlug } from './SalonDetail';
+import { toSlug } from '../../utils/slug';
 
 
 const SalonList = () => {
@@ -22,6 +21,9 @@ const SalonList = () => {
   const [salons, setSalons] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
+  const [loadError, setLoadError] = useState(false);
+  const [params, setParams] = useSearchParams();
+  const city = params.get('city') || '';
   const [revealedPhones, setRevealedPhones] = useState({});
   // Registered, approved salons that can be booked online with Zayna (separate from the directory below).
   const [bookable, setBookable] = useState([]);
@@ -49,21 +51,25 @@ const SalonList = () => {
     // analyticsService.trackPhoneClick(salonId)
   };
   const fetchSalons = async () => {
+    setLoading(true);
+    setLoadError(false);
     try {
       const data = await salonService.getAllPublicSalons();
       setSalons(data || []);
-    } catch (error) {
-      console.error('Error fetching salons:', error);
+    } catch {
+      setLoadError(true);
     } finally {
       setLoading(false);
     }
   };
 
-  const filteredSalons = salons.filter(
-    (salon) =>
-      salon.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      salon.nameAr?.includes(searchTerm)
-  );
+  // The directory has no separate city field yet, so a city also matches the address.
+  const matches = (salon) => {
+    const text = `${salon.name || ''} ${salon.nameAr || ''} ${salon.city || ''} ${salon.address || ''}`.toLowerCase();
+    return text.includes(searchTerm.trim().toLowerCase()) && text.includes(city.toLowerCase());
+  };
+  const filteredSalons = salons.filter(matches);
+  const filteredBookable = bookable.filter(matches);
 
   if (loading) {
     return (
@@ -83,25 +89,28 @@ const SalonList = () => {
           <h1 className="text-3xl font-bold text-primary mb-4">{t('nav.salons')}</h1>
 
           <input
-            type="text"
+            type="search"
+            aria-label={t('common.search')}
             placeholder={t('common.search')}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="input-field max-w-md"
           />
+          {city && (
+            <p className="mt-3 text-sm text-gray-700">
+              {t('salon.cityFilter', { city })}{' '}
+              <button type="button" className="text-primary underline" onClick={() => setParams({})}>{t('salon.showAll')}</button>
+            </p>
+          )}
         </div>
 
         {/* Book online with Zayna */}
-        {bookable.length > 0 && (
+        {filteredBookable.length > 0 && (
           <div className="mb-10">
             <h2 className="text-2xl font-semibold mb-4">{t('bookingFlow.bookOnlineTitle', 'Book online with Zayna')}</h2>
-            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 text-xl font-semibold text-primary group-hover:text-accent transition-colors mb-2">
+            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
 
-              {bookable
-                .filter((s) => {
-                  const q = searchTerm.trim().toLowerCase();
-                  return !q || s.name?.toLowerCase().includes(q) || s.nameAr?.includes(searchTerm.trim());
-                })
+              {filteredBookable
                 .map((s) => (
                   <div key={s.id} className="card hover:shadow-xl transition-all flex flex-col">
                                                   <div className="relative aspect-video bg-gradient-to-br from-primary/20 to-accent/20 rounded-lg mb-4 flex items-center justify-center overflow-hidden">
@@ -121,7 +130,7 @@ const SalonList = () => {
                     </span>
                     <h3 className="text-lg font-semibold mb-1">{localized(i18n.language, s.name, s.nameAr)}</h3>
                     <p className="text-sm text-gray-600 flex items-center mb-4">
-                      <FiMapPin className="mr-2 rtl:mr-0 rtl:ml-2 shrink-0" />
+                      <FiMapPin className="me-2 shrink-0" />
                       {[s.city, s.address].filter(Boolean).join(' - ') || '-'}
                     </p>
                     <div className="mt-auto flex justify-between items-center">
@@ -143,27 +152,8 @@ const SalonList = () => {
           {filteredSalons.map((salon) => {
             const isActive = salon.isActive === true;
 
-            const CardWrapper = ({ children }) => {
-
-              return (
-                <div
-                  className="card hover:shadow-xl transition-all group flex flex-col h-full"
-                >
-                  {!salon.isActive && (
-                    <span className="absolute top-2 left-2 bg-yellow-500 text-white text-xs px-2 py-1 rounded">
-                      Unclaimed
-                    </span>
-                  )}
-                  {children}
-                </div>
-              );
-
-
-              return <div className="card flex flex-col h-full">{children}</div>;
-            };
-
             return (
-              <CardWrapper key={salon.id}>
+              <div key={salon.id} className="card hover:shadow-xl transition-all group flex flex-col h-full">
                 <div className="relative aspect-video bg-gradient-to-br from-primary/20 to-accent/20 rounded-lg mb-4 flex items-center justify-center overflow-hidden">
                   {/* Image */}
                   {salon.photoUrl ? (
@@ -190,7 +180,7 @@ const SalonList = () => {
                   {!salon.isActive && salon.phone && (
                     <>
                       <span className="px-2 py-1 text-xs font-medium rounded-full bg-yellow-100 text-yellow-800 cursor-pointer">
-                        {t('salon.unclaimed', 'Call to Book')}
+                        {t('salon.unclaimed')}
                       </span>
 
                       {/* Tooltip */}
@@ -223,16 +213,16 @@ const SalonList = () => {
                 <div className="space-y-2 text-sm text-gray-600">
                   {salon.address && (
                     <div className="flex items-center">
-                      <FiMapPin className="mr-2 flex-shrink-0" />
+                      <FiMapPin className="me-2 flex-shrink-0" />
                       <span className="truncate">{salon.address}</span>
                     </div>
                   )}
 
                   {salon.phone && (
-                    <div
-                      className="flex items-center select-none"
-                      onClick={(e) => {
-                        e.stopPropagation();
+                    <button
+                      type="button"
+                      className="flex items-center text-start"
+                      onClick={() => {
                         if (!user) {
                           navigate('/login?redirect=salons');
                           return;
@@ -240,7 +230,7 @@ const SalonList = () => {
                         handleRevealPhone(salon.id);
                       }}
                     >
-                      <FiPhone className="mr-2 flex-shrink-0" />
+                      <FiPhone className="me-2 flex-shrink-0" />
                       {!user ? (
                         <span className="text-gray-500 hover:text-primary transition">
                           ***** {t('auth.loginToView')}
@@ -252,7 +242,7 @@ const SalonList = () => {
                           ***** {t('salon.clickToShowNumber')}
                         </span>
                       )}
-                    </div>
+                    </button>
                   )}
                 </div>
 
@@ -261,12 +251,12 @@ const SalonList = () => {
                   {/* Rating */}
                   {salon?.rating != null ? (
                     <div className="flex items-center text-accent">
-                      <FiStar className="mr-1 fill-current text-sm" />
+                      <FiStar className="me-1 fill-current text-sm" />
 
                       <span className="font-semibold">{Number(salon.rating).toFixed(1)}</span>
 
                       {salon.reviews != null && (
-                        <span className="text-gray-500 text-sm ml-1">({salon.reviews})</span>
+                        <span className="text-gray-500 text-sm ms-1">({salon.reviews})</span>
                       )}
                     </div>
                   ) : (
@@ -275,12 +265,12 @@ const SalonList = () => {
 
                   {/* CTA */}
                   <div className="flex flex-col items-end">
-                    <span className="text-gray-500 text-sm">{t('salon.areYouTheOwner')}</span>
+                    <span className="text-gray-500 text-sm">{!isActive && t('salon.areYouTheOwner')}</span>
 
                     {isActive ? (
-                      <span className="text-green-600 text-sm font-medium">
+                      <Link to="/book" className="text-green-700 text-sm font-medium underline">
                         {t('salon.bookNow')}
-                      </span>
+                      </Link>
                     ) : (
                       <Link
                         to={`/claim/${salon.id}`}
@@ -291,13 +281,19 @@ const SalonList = () => {
                     )}
                   </div>
                 </div>
-              </CardWrapper>
+              </div>
             );
           })}
         </div>
 
         {/* Empty */}
-        {filteredSalons.length === 0 && (
+        {loadError && (
+          <div className="card text-center py-12" role="alert">
+            <p className="text-red-600 mb-4">{t('salon.loadError')}</p>
+            <button type="button" className="btn-outline" onClick={fetchSalons}>{t('admin.retry')}</button>
+          </div>
+        )}
+        {!loadError && filteredSalons.length === 0 && filteredBookable.length === 0 && (
           <div className="card text-center py-12">
             <p className="text-gray-500">{t('common.noData')}</p>
           </div>

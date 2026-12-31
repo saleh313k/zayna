@@ -20,7 +20,9 @@
     "features": "Features",
     "pricing": "Pricing",
     "forOwners": "For salon owners",
-    "cta": "Get started free"
+    "cta": "Get started free",
+    "account": "Account menu",
+    "menu": "Menu"
   },
   "auth": {
     "phoneNumber": "Phone Number",
@@ -87,7 +89,8 @@
     "step3": "Complete Profile",
     "next": "Next",
     "previous": "Previous",
-    "finish": "Finish"
+    "finish": "Finish",
+    "back": "Back"
   },
   "customer": {
     "yourData": "Your data",
@@ -131,7 +134,8 @@
     "notAvailable": "-",
     "notificationsTitle": "Notifications",
     "notificationsBody": "You receive booking confirmations, cancellations and reminders by email.",
-    "profileLoadFailed": "We could not load your profile. Please try again."
+    "profileLoadFailed": "We could not load your profile. Please try again.",
+    "showMore": "Show more"
   },
   "salon": {
     "dashboard": "Salon Dashboard",
@@ -153,7 +157,36 @@
     "clickToShowNumber": "Click to Show",
     "view_on_map": "View on Google Maps",
     "map_cta": "Ready to visit {{name}}?",
-    "settings": "Settings"
+    "settings": "Settings",
+    "bookNow": "Book now",
+    "bookAppointment": "Book an appointment",
+    "bookOnlineDesc": "Choose a service, stylist and time online.",
+    "browseSalons": "Browse all salons",
+    "callToBook": "Call to book",
+    "callToBookDesc": "Call the salon to check availability and book your visit.",
+    "claimDesc": "Claim this page to manage your profile.",
+    "claimThisPage": "Claim this page",
+    "closed": "Closed",
+    "contactInfo": "Contact",
+    "faq": "Frequently asked questions",
+    "getDirections": "Get directions",
+    "linkCopied": "Link copied",
+    "location": "Location",
+    "moreSalons": "More salons in {{city}}",
+    "viewAllInCity": "View all salons in {{city}}",
+    "notFound": "Salon not found",
+    "notFoundDesc": "This page may have moved or been removed.",
+    "loadError": "Could not load salons.",
+    "cityFilter": "Showing salons in {{city}}",
+    "showAll": "Show all",
+    "share": "Share this salon",
+    "showPhone": "Show phone number",
+    "today": "Today",
+    "website": "Website",
+    "workingHours": "Opening hours",
+    "ratingLabel": "Rated {{rating}} out of 5",
+    "reviewCount": "Reviews: {{n}}",
+    "pageTitle": "{{name}} | Salon on ZAYNA"
   },
   "stylist": {
     "dashboard": "Stylist Dashboard",
@@ -322,7 +355,11 @@
     "success": "Success",
     "confirm": "Confirm",
     "viewDetails": "View Details",
-    "close": "Close"
+    "close": "Close",
+    "back": "Back",
+    "next": "Next",
+    "previous": "Previous",
+    "retry": "Try again"
   },
   "footer": {
     "copyright": "© {{year}} Zayna. All rights reserved.",
@@ -371,17 +408,17 @@
     "heroTitle2": "held.",
     "heroSub": "ZAYNA is the booking system Oman's salons, barbershops and spas use to fill every chair — and the app their customers use to skip the phone call.",
     "heroCtaPrimary": "Book a salon near you",
-    "heroCtaSecondary": "List your salon — free 30 days",
+    "heroCtaSecondary": "List your salon — 14 days free",
     "heroStat1": [
-      "300+",
-      "salons mapped across Muscat"
+      "Online",
+      "book any time of day"
     ],
     "heroStat2": [
       "0 OMR",
       "for customers, always"
     ],
     "heroStat3": [
-      "30 days",
+      "14 days",
       "free trial for salons"
     ],
     "sectionFeaturesEyebrow": "Why ZAYNA",
@@ -390,51 +427,51 @@
     "featuresCustomer": [
       [
         "Book in under a minute",
-        "See real open slots and confirm instantly — no calls, no waiting for someone to pick up."
+        "See real open slots and book online — no calls, no waiting for someone to pick up."
       ],
       [
         "Pick your stylist",
-        "Filter by the exact person who did your hair last time, not just the salon."
+        "Choose the exact person you want, not just the salon."
       ],
       [
         "Never miss it",
-        "Reminders before your appointment, in Arabic or English, however you like to be reached."
+        "A reminder email before your confirmed appointment."
       ],
       [
         "Know before you go",
-        "Real ratings from real visits, plus services and prices up front."
+        "Ratings from completed visits, plus services and prices up front."
       ]
     ],
     "featuresOwnerLabel": "For salon owners",
     "featuresOwner": [
       [
         "A calendar that fills itself",
-        "Customers book directly into your real-time schedule — no double-bookings, no back-and-forth."
+        "Customers book directly into your live schedule — no double-bookings, no back-and-forth."
       ],
       [
-        "Less no-shows",
-        "Automatic reminders cut no-shows without you lifting a finger."
+        "Fewer no-shows",
+        "Customers get an automatic reminder before their appointment."
       ],
       [
         "See your numbers",
-        "Daily, weekly and monthly revenue and occupancy, in one screen."
+        "Today's and upcoming appointments and this month's revenue, on one screen."
       ],
       [
         "Run more than one branch",
-        "Manage Muscat, Sohar and Salalah locations from a single account."
+        "Manage all your locations from a single account."
       ]
     ],
     "carouselEyebrow": "Already on ZAYNA",
     "carouselTitle": "Salons across Muscat",
-    "carouselSub": "A sample of the 300+ salons, barbershops and spas already mapped on the platform.",
+    "carouselSub": "Browse salons, barbershops and spas, then book online or call to arrange your visit.",
     "ctaSplitEyebrow": "Pick your side of the chair",
     "ctaSplitTitle": "Built for both ends of the appointment",
     "ctaCustomerTitle": "I want to book",
     "ctaCustomerBody": "Find a salon, choose your stylist, pick a time. Free, forever.",
     "ctaCustomerButton": "Browse salons",
     "ctaOwnerTitle": "I run a salon",
-    "ctaOwnerBody": "Bring your chairs online in a day. First 30 days are free, no card required.",
-    "ctaOwnerButton": "Start free trial",
+    "ctaOwnerBody": "Set up your services, team and hours, then take bookings online. Your first 14 days are free.",
+    "ctaOwnerButton": "Start your 14-day free trial",
     "pricingEyebrow": "Simple, honest pricing",
     "pricingTitle": "Customers never pay. Salons pay one fair monthly price.",
     "pricingCustomerCard": [
@@ -447,8 +484,8 @@
       "1 price / month",
       "Unlimited bookings, unlimited staff, all branches included."
     ],
-    "pricingTrialNote": "Every salon starts with a 30-day free trial. Cancel anytime — no contracts.",
-    "pricingCtaOwner": "Claim your free trial",
+    "pricingTrialNote": "Every salon starts with a 14-day free trial. Cancel anytime — no contracts.",
+    "pricingCtaOwner": "Start your 14-day free trial",
     "footerTagline": "Booking, the way Oman's salons deserve it.",
     "footerRights": "All rights reserved.",
     "footerColumns": [
@@ -505,7 +542,27 @@
     "pricingCustomerFeature3": "Manage your bookings",
     "pricingOwnerFeature1": "Unlimited bookings",
     "pricingOwnerFeature2": "Unlimited staff",
-    "pricingOwnerFeature3": "All branches included"
+    "pricingOwnerFeature3": "All branches included",
+    "bookable": "Online booking",
+    "salonLoadError": "Could not load salons. Please try again.",
+    "preview": {
+      "label": "Sample dashboard",
+      "dashboard": "Dashboard",
+      "bookings": "Bookings",
+      "clients": "Clients",
+      "reports": "Reports",
+      "overview": "Today's overview",
+      "date": "Sat, Aug 15",
+      "revenue": "Revenue",
+      "schedule": "Appointment schedule",
+      "today": "Today",
+      "open": "Open",
+      "newBooking": "New booking",
+      "newTime": "Today · 4:45 PM",
+      "confirmed": "Booking confirmed",
+      "confirmedTime": "Today, 2:15 PM"
+    },
+    "loadingSalons": "Loading salons"
   },
   "salonRegistration": {
     "title": "Register your salon",
@@ -536,7 +593,8 @@
     "goDashboard": "Go to my dashboard",
     "alreadySignedIn": "You are already signed in.",
     "submitAsSignedIn": "You are signed in. Submit your salon for approval.",
-    "haveAccount": "Already have an account?"
+    "haveAccount": "Already have an account?",
+    "trialNote": "Salon accounts include a 14-day free trial."
   },
   "bookingFlow": {
     "chooseSalon": "Choose a salon",
@@ -570,7 +628,11 @@
     "notes": "Notes for the salon (optional)",
     "cancelPolicy": "You can cancel free of charge up to {{h}} hour(s) before your appointment.",
     "confirm": "Confirm booking",
-    "booked": "Your booking is confirmed!"
+    "booked": "Your booking is confirmed!",
+    "requested": "Request sent. The salon still needs to confirm it.",
+    "salonsLoadError": "Could not load salons.",
+    "dateRange": "Choose a date between {{from}} and {{to}}.",
+    "confirmRequest": "Send booking request"
   },
   "bookingDetails": {
     "title": "Booking details",
@@ -679,7 +741,20 @@
     "statCustomers": "Customers",
     "statRevenue": "Revenue this month",
     "nextAppointments": "Next appointments",
-    "noNext": "No upcoming appointments."
+    "noNext": "No upcoming appointments.",
+    "tabAll": "All",
+    "confirmComplete": "Mark this appointment as completed? This cannot be undone.",
+    "confirmNoShow": "Mark the customer as a no-show? This cannot be undone.",
+    "confirmRemoveDayOff": "Remove this day off? Customers will be able to book that day again.",
+    "view": "View",
+    "view_list": "List",
+    "view_calendar": "Calendar",
+    "previousWeek": "Previous week",
+    "nextWeek": "Next week",
+    "thisWeek": "This week",
+    "allStylists": "All stylists",
+    "noneThisDay": "No bookings",
+    "calendarTruncated": "Too many bookings to load this week completely. Use the list view."
   },
   "reviews": {
     "title": "Reviews",
@@ -729,5 +804,80 @@
     "markAllRead": "Mark all as read",
     "unreadCount": "{{n}} unread",
     "loadError": "Could not load notifications."
+  },
+  "notFound": {
+    "title": "Page not found",
+    "body": "The page may have moved, or the link is incorrect.",
+    "home": "Back to home"
+  },
+  "comingSoon": "This page is not available yet.",
+  "panel": {
+    "ADMIN": "Admin panel",
+    "SALON": "Salon panel"
+  },
+  "errors": {
+    "network": "Could not reach the server. Check your connection and try again.",
+    "ACCOUNT_NOT_FOUND": "No account found. Please register first.",
+    "ACTIVE_BOOKINGS": "Cancel your upcoming bookings before deleting your account.",
+    "BOOKING_BUSY": "That time is being booked right now. Please pick it again.",
+    "BOOKING_NOT_CANCELLABLE": "This booking can no longer be cancelled.",
+    "BOOKING_NOT_FOUND": "Booking not found.",
+    "CANCELLATION_TOO_LATE": "It is too late to cancel online. Please contact the salon.",
+    "CONFIRMATION_MISMATCH": "The email you typed does not match your account.",
+    "EMAIL_IN_USE": "This email is already registered. Try signing in.",
+    "EMAIL_NOT_VERIFIED": "Please verify your email before booking. Use the banner at the top of the page to get a new link.",
+    "INVALID_CREDENTIALS": "The email or password is incorrect.",
+    "INVALID_STATUS_TRANSITION": "This change is no longer possible. The list has been refreshed.",
+    "OFF_DAY_EXISTS": "This day is already marked as a day off.",
+    "OFF_DAY_HAS_BOOKINGS": "This stylist has bookings on that day. Cancel or complete them first.",
+    "REVIEW_EXISTS": "You have already reviewed this booking.",
+    "SALON_EXISTS": "A salon is already registered for this account.",
+    "SALON_UNAVAILABLE": "This salon is not available for booking.",
+    "SERVER_ERROR": "Something went wrong on our side. Please try again later.",
+    "SLOT_UNAVAILABLE": "That time is no longer available. Please choose another.",
+    "TOO_EARLY": "It is too early to make this change.",
+    "TOO_MANY_ATTEMPTS": "Too many attempts. Please wait and try again.",
+    "USER_DISABLED": "This account has been disabled.",
+    "WEAK_PASSWORD": "Use 8 to 128 characters, not your email, and different from your old password.",
+    "currentPassword": "Your current password is incorrect.",
+    "CONCURRENT_UPDATE": "This was just changed by someone else. Refresh and try again."
+  },
+  "claim": {
+    "title": "Claim your salon",
+    "subtitle": "Send us your details on WhatsApp so we can confirm you own this business.",
+    "ownerName": "Your name",
+    "phone": "Phone number",
+    "business": "Business name",
+    "city": "City",
+    "submit": "Continue on WhatsApp",
+    "messageIntro": "Hello, I want to claim my salon on Zayna.",
+    "pressSend": "Your request is not sent until you press send in WhatsApp.",
+    "openAgain": "Open WhatsApp",
+    "newSalon": "Not listed yet?",
+    "register": "Register your salon"
+  },
+  "faq": {
+    "onlineBooking": {
+      "q": "Does {{name}} accept online bookings?",
+      "a_yes": "Yes, you can book {{name}} online.",
+      "a_no": "{{name}} takes bookings by phone. Call {{phone}}."
+    },
+    "hoursToday": {
+      "q": "What are {{name}}'s hours today?",
+      "a": "Today: {{hours}}"
+    },
+    "location": {
+      "q": "Where is {{name}}?",
+      "a": "{{name}} is at {{address}}."
+    },
+    "phone": {
+      "q": "What is the phone number for {{name}}?",
+      "a": "Call {{phone}}."
+    }
+  },
+  "crash": {
+    "title": "Something went wrong",
+    "body": "Reload the page to try again.",
+    "reload": "Reload"
   }
 }

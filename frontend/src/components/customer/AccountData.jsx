@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
 import { FiDownload, FiTrash2 } from 'react-icons/fi';
 import { useAuth } from '../../contexts/AuthContext';
+import { apiError } from '../../utils/apiError';
 import { customerService } from '../../services/customerService';
 
 const AccountData = ({ hasPassword }) => {
@@ -42,7 +43,7 @@ const AccountData = ({ hasPassword }) => {
       logout();
       navigate('/', { replace: true });
     } catch (error) {
-      setProblem(error.response?.data?.message || t('common.error'));
+      setProblem(apiError(t, error));
     } finally {
       setDeleting(false);
     }
