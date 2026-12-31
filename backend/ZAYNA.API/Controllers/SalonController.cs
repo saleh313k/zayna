@@ -1,5 +1,6 @@
 
 ﻿// ZAYNA.API/Controllers/SalonController.cs
+using Zayna.API.Filters;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -189,6 +190,7 @@ namespace ZAYNA.API.Controllers
         /// Update salon profile
         /// </summary>
         [Authorize(Roles = "Salon,Admin")]
+        [LegacyEndpoint]
         [HttpPut("{id}")]
         public async Task<IActionResult> UpdateSalon(Guid id, [FromBody] UpdateSalonRequest request)
         {
@@ -226,6 +228,7 @@ namespace ZAYNA.API.Controllers
         /// Get salon branches
         /// </summary>
         [Authorize(Roles = "Salon,Admin")]
+        [LegacyEndpoint]
         [HttpGet("{salonId}/branches")]
         public async Task<IActionResult> GetSalonBranches(Guid salonId)
         {
@@ -252,6 +255,7 @@ namespace ZAYNA.API.Controllers
         /// Add branch
         /// </summary>
         [Authorize(Roles = "Salon,Admin")]
+        [LegacyEndpoint]
         [HttpPost("{salonId}/branches")]
         public async Task<IActionResult> AddBranch(Guid salonId, [FromBody] CreateBranchRequest request)
         {
@@ -281,6 +285,7 @@ namespace ZAYNA.API.Controllers
         /// Update branch
         /// </summary>
         [Authorize(Roles = "Salon,Admin")]
+        [LegacyEndpoint]
         [HttpPut("branches/{branchId}")]
         public async Task<IActionResult> UpdateBranch(Guid branchId, [FromBody] UpdateBranchRequest request)
         {
@@ -338,6 +343,7 @@ namespace ZAYNA.API.Controllers
         /// Add stylist
         /// </summary>
         [Authorize(Roles = "Salon,Admin")]
+        [LegacyEndpoint]
         [HttpPost("{salonId}/stylists")]
         public async Task<IActionResult> AddStylist(Guid salonId, [FromBody] CreateStylistRequest request)
         {

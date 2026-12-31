@@ -1,4 +1,5 @@
 // ZAYNA.API/Controllers/BranchController.cs
+using Zayna.API.Filters;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -11,6 +12,7 @@ namespace ZAYNA.API.Controllers
     [Authorize]
     [ApiController]
     [Route("api/[controller]")]
+    [LegacyEndpoint]
     public class BranchController : ControllerBase
     {
         private readonly ApplicationDbContext _context;
