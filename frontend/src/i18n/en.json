@@ -407,17 +407,17 @@
     "heroTitle2": "held.",
     "heroSub": "ZAYNA is the booking system Oman's salons, barbershops and spas use to fill every chair — and the app their customers use to skip the phone call.",
     "heroCtaPrimary": "Book a salon near you",
-    "heroCtaSecondary": "List your salon — free 30 days",
+    "heroCtaSecondary": "List your salon — 14 days free",
     "heroStat1": [
-      "300+",
-      "salons mapped across Muscat"
+      "Online",
+      "book any time of day"
     ],
     "heroStat2": [
       "0 OMR",
       "for customers, always"
     ],
     "heroStat3": [
-      "30 days",
+      "14 days",
       "free trial for salons"
     ],
     "sectionFeaturesEyebrow": "Why ZAYNA",
@@ -426,51 +426,51 @@
     "featuresCustomer": [
       [
         "Book in under a minute",
-        "See real open slots and confirm instantly — no calls, no waiting for someone to pick up."
+        "See real open slots and book online — no calls, no waiting for someone to pick up."
       ],
       [
         "Pick your stylist",
-        "Filter by the exact person who did your hair last time, not just the salon."
+        "Choose the exact person you want, not just the salon."
       ],
       [
         "Never miss it",
-        "Reminders before your appointment, in Arabic or English, however you like to be reached."
+        "A reminder email before your confirmed appointment."
       ],
       [
         "Know before you go",
-        "Real ratings from real visits, plus services and prices up front."
+        "Ratings from completed visits, plus services and prices up front."
       ]
     ],
     "featuresOwnerLabel": "For salon owners",
     "featuresOwner": [
       [
         "A calendar that fills itself",
-        "Customers book directly into your real-time schedule — no double-bookings, no back-and-forth."
+        "Customers book directly into your live schedule — no double-bookings, no back-and-forth."
       ],
       [
-        "Less no-shows",
-        "Automatic reminders cut no-shows without you lifting a finger."
+        "Fewer no-shows",
+        "Customers get an automatic reminder before their appointment."
       ],
       [
         "See your numbers",
-        "Daily, weekly and monthly revenue and occupancy, in one screen."
+        "Today's and upcoming appointments and this month's revenue, on one screen."
       ],
       [
         "Run more than one branch",
-        "Manage Muscat, Sohar and Salalah locations from a single account."
+        "Manage all your locations from a single account."
       ]
     ],
     "carouselEyebrow": "Already on ZAYNA",
     "carouselTitle": "Salons across Muscat",
-    "carouselSub": "A sample of the 300+ salons, barbershops and spas already mapped on the platform.",
+    "carouselSub": "Browse salons, barbershops and spas, then book online or call to arrange your visit.",
     "ctaSplitEyebrow": "Pick your side of the chair",
     "ctaSplitTitle": "Built for both ends of the appointment",
     "ctaCustomerTitle": "I want to book",
     "ctaCustomerBody": "Find a salon, choose your stylist, pick a time. Free, forever.",
     "ctaCustomerButton": "Browse salons",
     "ctaOwnerTitle": "I run a salon",
-    "ctaOwnerBody": "Bring your chairs online in a day. First 30 days are free, no card required.",
-    "ctaOwnerButton": "Start free trial",
+    "ctaOwnerBody": "Set up your services, team and hours, then take bookings online. Your first 14 days are free.",
+    "ctaOwnerButton": "Start your 14-day free trial",
     "pricingEyebrow": "Simple, honest pricing",
     "pricingTitle": "Customers never pay. Salons pay one fair monthly price.",
     "pricingCustomerCard": [
@@ -483,8 +483,8 @@
       "1 price / month",
       "Unlimited bookings, unlimited staff, all branches included."
     ],
-    "pricingTrialNote": "Every salon starts with a 30-day free trial. Cancel anytime — no contracts.",
-    "pricingCtaOwner": "Claim your free trial",
+    "pricingTrialNote": "Every salon starts with a 14-day free trial. Cancel anytime — no contracts.",
+    "pricingCtaOwner": "Start your 14-day free trial",
     "footerTagline": "Booking, the way Oman's salons deserve it.",
     "footerRights": "All rights reserved.",
     "footerColumns": [
@@ -543,7 +543,25 @@
     "pricingOwnerFeature2": "Unlimited staff",
     "pricingOwnerFeature3": "All branches included",
     "bookable": "Online booking",
-    "salonLoadError": "Could not load salons. Please try again."
+    "salonLoadError": "Could not load salons. Please try again.",
+    "preview": {
+      "label": "Sample dashboard",
+      "dashboard": "Dashboard",
+      "bookings": "Bookings",
+      "clients": "Clients",
+      "reports": "Reports",
+      "overview": "Today's overview",
+      "date": "Sat, Aug 15",
+      "revenue": "Revenue",
+      "schedule": "Appointment schedule",
+      "today": "Today",
+      "open": "Open",
+      "newBooking": "New booking",
+      "newTime": "Today · 4:45 PM",
+      "confirmed": "Booking confirmed",
+      "confirmedTime": "Today, 2:15 PM"
+    },
+    "loadingSalons": "Loading salons"
   },
   "salonRegistration": {
     "title": "Register your salon",
@@ -574,7 +592,8 @@
     "goDashboard": "Go to my dashboard",
     "alreadySignedIn": "You are already signed in.",
     "submitAsSignedIn": "You are signed in. Submit your salon for approval.",
-    "haveAccount": "Already have an account?"
+    "haveAccount": "Already have an account?",
+    "trialNote": "Salon accounts include a 14-day free trial."
   },
   "bookingFlow": {
     "chooseSalon": "Choose a salon",

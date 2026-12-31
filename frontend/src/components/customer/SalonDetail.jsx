@@ -7,6 +7,7 @@ import { useParams, Link, useNavigate } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../contexts/AuthContext';
+import { toSlug } from '../../utils/slug';
 import { salonService } from '../../services/salonService';
 import Layout from '../common/Layout';
 import {
@@ -16,12 +17,6 @@ import {
 } from 'react-icons/fi';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
-
-export const toSlug = (name = '') =>
-  name.toLowerCase().trim()
-    .replace(/[\s_]+/g, '-')
-    .replace(/[^\w-]+/g, '')
-    .replace(/--+/g, '-');
 
 const buildCanonical = (city, slug) =>
   `${window.location.origin}/salons/${encodeURIComponent(city?.toLowerCase() || 'oman')}/${slug}`;

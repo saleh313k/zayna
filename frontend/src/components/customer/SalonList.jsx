@@ -11,7 +11,7 @@ import { formatMoney, localized } from '../../utils/bookingFormat';
 import Layout from '../common/Layout';
 import { FiMapPin, FiPhone, FiStar } from 'react-icons/fi';
 import { useAuth } from '../../contexts/AuthContext';
-import { toSlug } from './SalonDetail';
+import { toSlug } from '../../utils/slug';
 
 
 const SalonList = () => {
