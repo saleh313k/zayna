@@ -8,6 +8,9 @@ namespace ZAYNA.Infrastructure.Services
 {
     public class BookingService : IBookingService
     {
+        /// <summary>Loyalty points for one completed appointment.</summary>
+        public const int PointsPerCompletedBooking = 10;
+
         // Valid status changes. Anything not listed (including every change out of a final state) is rejected.
         private static readonly Dictionary<BookingStatus, BookingStatus[]> AllowedTransitions = new()
         {
@@ -214,7 +217,30 @@ namespace ZAYNA.Infrastructure.Services
 
             booking.Status = status;
             booking.UpdatedAt = DateTime.UtcNow;
+            if (status != BookingStatus.Completed)
+            {
+                await _context.SaveChangesAsync();
+                return true;
+            }
+
+            // Completing and awarding points succeed or fail together. The status is a concurrency token, so only one
+            // request can complete a booking; the database does the addition, so two bookings completed at the same
+            // moment cannot overwrite each other's points.
+            await using var tx = await _context.Database.BeginTransactionAsync();
             await _context.SaveChangesAsync();
+            await _context.Customers
+                .Where(c => c.Id == booking.CustomerId)
+                .ExecuteUpdateAsync(u => u.SetProperty(
+                    c => c.LoyaltyPointsBalance, c => c.LoyaltyPointsBalance + PointsPerCompletedBooking));
+            _context.LoyaltyPointsHistory.Add(new LoyaltyPointsHistory
+            {
+                CustomerId = booking.CustomerId,
+                Points = PointsPerCompletedBooking,
+                TransactionType = "Earned",
+                Description = $"Booking #{booking.BookingNumber}"
+            });
+            await _context.SaveChangesAsync();
+            await tx.CommitAsync();
             return true;
         }
 

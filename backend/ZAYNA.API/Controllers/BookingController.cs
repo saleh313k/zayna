@@ -27,7 +27,6 @@ namespace Zayna.API.Controllers
         private readonly IRepository<Stylist> _stylistRepository;
         private readonly IPaymentService _paymentService;
         private readonly INotificationService _notificationService;
-        private readonly ILoyaltyService _loyaltyService;
         private readonly ISalonClock _clock;
         private readonly BookingPolicy _policy;
         private readonly IEmailVerificationService _emailVerification;
@@ -42,7 +41,6 @@ namespace Zayna.API.Controllers
             IRepository<Stylist> stylistRepository,
             IPaymentService paymentService,
             INotificationService notificationService,
-            ILoyaltyService loyaltyService,
             ISalonClock clock,
             BookingPolicy policy,
             IEmailVerificationService emailVerification,
@@ -56,7 +54,6 @@ namespace Zayna.API.Controllers
             _stylistRepository = stylistRepository;
             _paymentService = paymentService;
             _notificationService = notificationService;
-            _loyaltyService = loyaltyService;
             _clock = clock;
             _policy = policy;
             _emailVerification = emailVerification;
@@ -323,28 +320,12 @@ namespace Zayna.API.Controllers
             if (booking == null || !await CanManageBookingAsync(booking, allowCustomer: false))
                 return NotFound(new { success = false, code = "BOOKING_NOT_FOUND", message = "Booking not found." });
 
-            var customerId = booking.CustomerId;
-            var bookingNumber = booking.BookingNumber;
-
             var result = await _bookingService.UpdateBookingStatusAsync(id, request.Status);
             if (!result)
                 return NotFound(new { success = false, code = "BOOKING_NOT_FOUND", message = "Booking not found." });
 
             if (request.Status == BookingStatus.Cancelled)
                 await NotifyCancelledAsync(booking);
-
-            // Loyalty points are earned for completed appointments only (not for bookings that may be cancelled).
-            if (request.Status == BookingStatus.Completed)
-            {
-                try
-                {
-                    await _loyaltyService.AddPointsAsync(customerId, 10, $"Booking #{bookingNumber}");
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogWarning(ex, "Awarding loyalty points failed for booking {BookingId}", id);
-                }
-            }
 
             return Ok(new { success = true, message = "Booking status updated" });
         }
