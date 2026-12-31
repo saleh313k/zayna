@@ -14,6 +14,20 @@ permissions:
 jobs:
   backend:
     runs-on: ubuntu-latest
+    # A throwaway SQL Server, for the migration and booking tests. Nothing here touches real data.
+    services:
+      sql:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: Y
+          MSSQL_SA_PASSWORD: Ci-Only-Passw0rd!
+        ports:
+          - 1433:1433
+        options: >-
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P 'Ci-Only-Passw0rd!' -Q 'SELECT 1'"
+          --health-interval 10s --health-retries 15
+    env:
+      ZAYNA_TEST_SQL: "Server=localhost,1433;User Id=sa;Password=Ci-Only-Passw0rd!;TrustServerCertificate=True"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -25,6 +39,16 @@ jobs:
         run: dotnet build backend/ZAYNA.sln -c Release --no-restore
       - name: Test
         run: dotnet test backend/ZAYNA.sln -c Release --no-build --verbosity normal
+      - name: Check the migrations match the model
+        working-directory: backend
+        env:
+          ConnectionStrings__DefaultConnection: "Server=localhost,1433;Database=design;User Id=sa;Password=Ci-Only-Passw0rd!;TrustServerCertificate=True"
+          JwtSettings__SecretKey: ci-only-secret-key-that-is-long-enough-0123456789
+          Authentication__Google__ClientId: ci-placeholder
+          Cors__AllowedOrigins__0: http://localhost
+        run: |
+          dotnet tool restore
+          dotnet ef migrations has-pending-model-changes -p ZAYNA.API -s ZAYNA.API
 
   frontend:
     runs-on: ubuntu-latest
