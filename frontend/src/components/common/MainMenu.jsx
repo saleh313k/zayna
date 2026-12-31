@@ -1,43 +1,30 @@
 // ============================================
 // src/components/common/MainMenu.jsx
+// Landing-page links, shared by the desktop bar and the mobile menu.
 // ============================================
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 
+const LINKS = [
+  ['/', 'nav.home'],
+  ['/salons', 'nav.findASalon'],
+  ['/#how-it-works', 'nav.howItWorks'],
+  ['/#cta-split', 'nav.forSalonOwners'],
+  ['/#pricing', 'nav.pricing'],
+];
 
-const MainMenu = () => {
+const MainMenu = ({ className = '', onNavigate }) => {
   const { t } = useTranslation();
 
   return (
-    <>
-      <div className='flex items-center gap-7'>
-
-        {/* <Link
-        to="/register"
-        onClick={() => setOpen(false)}
-        className="block ltr:ml-4 rtl:mr-4 btn-primary text-center"
-        >
-        {t('nav.getStarted')}
-        </Link> */}
-
-        <Link to="/" onClick={() => setOpen(false)} className="block text-text hover:text-secondary">
-          {t('nav.home')}
+    <div className={className}>
+      {LINKS.map(([to, key]) => (
+        <Link key={to} to={to} onClick={onNavigate} className="block py-2 text-text hover:text-primary">
+          {t(key)}
         </Link>
-        <Link to="/#salons" onClick={() => setOpen(false)} className="block text-text hover:text-secondary">
-          {t('nav.findASalon')}
-        </Link>
-        <Link to="/#how-it-works" onClick={() => setOpen(false)} className="block text-text hover:text-secondary">
-          {t('nav.howItWorks')}
-        </Link>
-        <Link to="/#cta-split" onClick={() => setOpen(false)} className="block text-text hover:text-secondary">
-          {t('nav.forSalonOwners')}
-        </Link>
-        <Link to="/#pricing" onClick={() => setOpen(false)} className="block text-text hover:text-secondary">
-          {t('nav.pricing')}
-        </Link>
-      </div>
-    </>
+      ))}
+    </div>
   );
 };
 

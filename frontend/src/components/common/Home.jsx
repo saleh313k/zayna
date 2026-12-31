@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { useLanguage } from "../../contexts/LanguageContext";
 import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
@@ -130,7 +131,7 @@ export default function ZaynaLanding() {
   const { user } = useAuth();
   const navigate = useNavigate();
 
-  const [lang, setLang] = useState(localStorage.getItem('language'));
+  const { language: lang } = useLanguage();
   const [salons, setSalons] = useState([]);
   const [salonsLoading, setSalonsLoading] = useState(true);
   const [salonSearch, setSalonSearch] = useState("");

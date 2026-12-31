@@ -28,10 +28,13 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
+    const sentToken = Boolean(error.config?.headers?.Authorization);
+    const signingIn = /\/auth\/(login-email|register-email|google)$/.test(error.config?.url || '');
+    if (error.response?.status === 401 && sentToken && !signingIn) {
       localStorage.removeItem('token');
       localStorage.removeItem('user');
-      window.location.href = '/login';
+      const from = window.location.pathname + window.location.search;
+      window.location.href = `/login?redirect=${encodeURIComponent(from)}`;
     }
     return Promise.reject(error);
   }

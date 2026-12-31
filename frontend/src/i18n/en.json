@@ -20,7 +20,9 @@
     "features": "Features",
     "pricing": "Pricing",
     "forOwners": "For salon owners",
-    "cta": "Get started free"
+    "cta": "Get started free",
+    "account": "Account menu",
+    "menu": "Menu"
   },
   "auth": {
     "phoneNumber": "Phone Number",
@@ -729,5 +731,15 @@
     "markAllRead": "Mark all as read",
     "unreadCount": "{{n}} unread",
     "loadError": "Could not load notifications."
+  },
+  "notFound": {
+    "title": "Page not found",
+    "body": "The page may have moved, or the link is incorrect.",
+    "home": "Back to home"
+  },
+  "comingSoon": "This page is not available yet.",
+  "panel": {
+    "ADMIN": "Admin panel",
+    "SALON": "Salon panel"
   }
 }

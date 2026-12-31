@@ -37,6 +37,9 @@ import SalonApprovals from './components/admin/SalonApprovals';
 import AdminBookings from './components/admin/Bookings';
 import AdminReviews from './components/admin/AdminReviews';
 import ComingSoon from './components/common/ComingSoon';
+import NotFound from './components/common/NotFound';
+import ScrollToTop from './components/common/ScrollToTop';
+import { useTranslation } from 'react-i18next';
 import Footer from './components/common/Footer.tsx';
 import Home from './components/common/Home.jsx';
 import Sidebar from './components/common/Sidebar';
@@ -48,6 +51,15 @@ import Profile from './components/customer/Profile.jsx';
 
 
 
+// Toasts follow the reading direction of the current language.
+const Toasts = () => {
+  const { i18n } = useTranslation();
+  const rtl = i18n.language?.startsWith('ar');
+  return (
+    <ToastContainer position={rtl ? 'top-left' : 'top-right'} rtl={rtl} autoClose={4000} newestOnTop closeOnClick pauseOnFocusLoss draggable pauseOnHover />
+  );
+};
+
 function App() {
   return (
     <GoogleOAuthProvider clientId={import.meta.env.VITE_GOOGLE_CLIENT_ID || ''}>
@@ -56,6 +68,7 @@ function App() {
       <LanguageProvider>
         <AuthProvider>
           <div className="App">
+            <ScrollToTop />
             <Routes>
               {/* Public Routes */}
               <Route path="/home" element={<Home />} />
@@ -153,19 +166,10 @@ function App() {
 
               {/* Default Route */}
               <Route path="/" element={<Home/>} />
+              <Route path="*" element={<NotFound />} />
             </Routes>
 
-            <ToastContainer
-              position="top-right"
-              autoClose={3000}
-              hideProgressBar={false}
-              newestOnTop
-              closeOnClick
-              rtl={false}
-              pauseOnFocusLoss
-              draggable
-              pauseOnHover
-            />
+            <Toasts />
           </div>
         </AuthProvider>
       <Footer />

@@ -170,7 +170,7 @@ function BugReportModal({ onClose, dir }: { onClose: () => void; dir: "rtl" | "l
               </button>
             </div>
           ) : (
-            <form onSubmit={handleSubmit} noValidate className="px-6 py-5 space-y-5">
+            <form onSubmit={handleSubmit} className="px-6 py-5 space-y-5">
 
               {/* Category chips */}
               <Field label={t("footer.bug_modal.fields.category_label")}>
