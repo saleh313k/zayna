@@ -52,6 +52,16 @@ services:
       JwtSettings__ExpiryHours: ${JWT_EXPIRY_HOURS:-24}
       GoogleSettings__ClientId: ${GOOGLE_CLIENT_ID:?Set GOOGLE_CLIENT_ID in .env}
       Admin__Email: ${ADMIN_EMAIL:-}
+      # WhatsApp AI assistant (empty = off).
+      WhatsApp__AppId: ${WHATSAPP_APP_ID:-}
+      WhatsApp__AppSecret: ${WHATSAPP_APP_SECRET:-}
+      WhatsApp__EmbeddedSignupConfigId: ${WHATSAPP_CONFIG_ID:-}
+      WhatsApp__VerifyToken: ${WHATSAPP_VERIFY_TOKEN:-}
+      WhatsApp__TokenEncryptionKey: ${WHATSAPP_TOKEN_KEY:-}
+      Ai__Provider: ${AI_PROVIDER:-}
+      Ai__ApiKey: ${AI_API_KEY:-}
+      Ai__Model: ${AI_MODEL:-}
+      Ai__BaseUrl: ${AI_BASE_URL:-}
       # Outgoing email (SMTP). Leave SMTP_HOST empty to disable email; bookings still work.
       Email__Provider: Smtp
       Smtp__Host: ${SMTP_HOST:-}
