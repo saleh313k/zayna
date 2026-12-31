@@ -8,8 +8,6 @@ namespace ZAYNA.Infrastructure.Services
 {
     public class BookingService : IBookingService
     {
-        private const int AppLockFailedNumber = 51000;
-
         // Valid status changes. Anything not listed (including every change out of a final state) is rejected.
         private static readonly Dictionary<BookingStatus, BookingStatus[]> AllowedTransitions = new()
         {
@@ -62,20 +60,7 @@ namespace ZAYNA.Infrastructure.Services
 
             // One booking at a time per stylist per day: concurrent requests for the same stylist/day queue
             // here, so the availability re-check below sees every booking committed before ours.
-            // The lock is transaction-scoped and released automatically on commit/rollback.
-            var resource = $"zayna:booking:{booking.StylistId:N}:{date:yyyyMMdd}";
-            try
-            {
-                await _context.Database.ExecuteSqlInterpolatedAsync($@"
-                    DECLARE @r int;
-                    EXEC @r = sp_getapplock @Resource = {resource}, @LockMode = 'Exclusive', @LockOwner = 'Transaction', @LockTimeout = 10000;
-                    IF @r < 0 THROW 51000, 'Could not acquire the booking lock.', 1;");
-            }
-            catch (SqlException ex) when (ex.Number == AppLockFailedNumber)
-            {
-                throw new AppException("BOOKING_BUSY",
-                    "This stylist is being booked by other customers right now. Please try again in a moment.", 503);
-            }
+            await BookingLock.AcquireAsync(_context, booking.StylistId, date);
 
             var slots = await GetAvailableTimeSlotsAsync(booking.StylistId, booking.ServiceId, date);
             if (!slots.Contains(booking.StartTime))

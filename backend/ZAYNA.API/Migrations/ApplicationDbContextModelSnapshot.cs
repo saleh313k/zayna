@@ -128,6 +128,7 @@ namespace ZAYNA.API.Migrations
                         .HasColumnType("decimal(18,3)");
 
                     b.Property<DateTime?>("UpdatedAt")
+                        .IsConcurrencyToken()
                         .HasColumnType("datetime2");
 
                     b.HasKey("Id");

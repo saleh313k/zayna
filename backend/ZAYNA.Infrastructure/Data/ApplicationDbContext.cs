@@ -178,6 +178,8 @@ public class ApplicationDbContext : DbContext
             // Two requests changing the same booking at once (cancel vs complete, double "Completed") must not both
             // succeed: the UPDATE only applies while the status is still the one that was read. No schema change.
             entity.Property(e => e.Status).IsConcurrencyToken();
+            // Also guards changes that keep the status (rescheduling). Every booking change sets UpdatedAt.
+            entity.Property(e => e.UpdatedAt).IsConcurrencyToken();
             entity.HasIndex(e => e.BookingDate);
 
             // Plain index on the foreign key, stated explicitly. Without it EF treats the composite index below as covering
