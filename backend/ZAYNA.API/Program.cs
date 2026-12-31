@@ -272,7 +272,21 @@ else
     builder.Services.AddScoped<IEmailService, NoopEmailService>();
 builder.Services.AddScoped<IPaymentService, ThawaniPaymentService>();
 builder.Services.AddScoped<ILoyaltyService, LoyaltyService>();
-builder.Services.AddScoped<INotificationService, NotificationService>();
+// Booking emails are queued in the database and delivered by a background worker, so a request never waits for the
+// mail server. With no provider configured there is nothing to queue for.
+var emailEnabled = string.Equals(emailProvider, "SendGrid", StringComparison.OrdinalIgnoreCase) ||
+                   !string.IsNullOrWhiteSpace(builder.Configuration["Smtp:Host"]);
+if (emailEnabled)
+{
+    builder.Services.AddScoped<QueuedEmailService>();
+    builder.Services.AddScoped<INotificationService>(sp =>
+        ActivatorUtilities.CreateInstance<NotificationService>(sp, sp.GetRequiredService<QueuedEmailService>()));
+    builder.Services.AddHostedService<EmailOutboxWorker>();
+}
+else
+{
+    builder.Services.AddScoped<INotificationService, NotificationService>();
+}
 builder.Services.AddScoped<IBookingService, BookingService>();
 builder.Services.AddScoped<IOtpService, OtpService>();
 builder.Services.AddScoped<PublicSalonService>();

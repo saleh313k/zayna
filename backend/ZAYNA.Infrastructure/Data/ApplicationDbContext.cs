@@ -29,6 +29,7 @@ public class ApplicationDbContext : DbContext
     public DbSet<StylistOffDay> StylistOffDays { get; set; }
     public DbSet<OTPVerification> OTPVerifications { get; set; }
     public DbSet<SocialAuthProvider> SocialAuthProviders { get; set; }
+    public DbSet<EmailOutboxMessage> EmailOutbox { get; set; }
     public DbSet<PublicSalon> PublicSalons => Set<PublicSalon>();
 
 
@@ -226,6 +227,18 @@ public class ApplicationDbContext : DbContext
             // "My notifications, newest first" and the unread badge are the hot queries.
             // NOTE: this is a model change: generate the migration with `dotnet ef migrations add NotificationUserIndex`.
             entity.HasIndex(e => new { e.UserId, e.CreatedAt });
+        });
+
+        // EmailOutbox
+        modelBuilder.Entity<EmailOutboxMessage>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.ToEmail).HasMaxLength(256).IsRequired();
+            entity.Property(e => e.Subject).HasMaxLength(500).IsRequired();
+            entity.Property(e => e.HtmlBody).IsRequired();
+            entity.Property(e => e.DedupeKey).HasMaxLength(64).IsRequired();
+            entity.HasIndex(e => e.DedupeKey).IsUnique();
+            entity.HasIndex(e => new { e.Status, e.NextAttemptAt });
         });
 
         // Review

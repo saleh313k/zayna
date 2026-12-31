@@ -199,7 +199,10 @@ namespace ZAYNA.Infrastructure.Services
                 {
                     using var scope = scopeFactory.CreateScope();
                     var email = scope.ServiceProvider.GetRequiredService<IEmailService>();
-                    await email.SendEmailAsync(to, content.Subject, content.Html);
+                    if (!await EmailRetryPolicy.SendWithRetryAsync(
+                            () => email.SendEmailAsync(to, content.Subject, content.Html),
+                            TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(60)))
+                        logger.LogError("An account email could not be delivered after 3 attempts.");
                 }
                 catch (Exception ex)
                 {
