@@ -15,6 +15,7 @@ namespace ZAYNA.Tests
         [InlineData("YOUR_SECRET_KEY_GOES_HERE_1234567890")]
         [InlineData("please-CHANGE_THIS-before-deploying-123456")]
         [InlineData("replace-with-48-random-bytes-in-base64-do-not-reuse-the-dev-key")]
+        [InlineData("YourSuperSecretKeyForJwtTokenGenerationMinimum32Characters!")]
         public void Rejects_missing_short_or_placeholder_keys(string? key)
             => Assert.NotNull(JwtKeyPolicy.Validate(key, isDevelopment: true));
 

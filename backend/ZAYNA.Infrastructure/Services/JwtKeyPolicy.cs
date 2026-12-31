@@ -21,6 +21,7 @@ namespace ZAYNA.Infrastructure.Services
             if (string.IsNullOrWhiteSpace(secret) || secret.Length < 32 ||
                 secret.StartsWith("YOUR_", StringComparison.OrdinalIgnoreCase) ||
                 secret.StartsWith("replace-with", StringComparison.OrdinalIgnoreCase) || // .env.production.example
+                secret.StartsWith("YourSuperSecret", StringComparison.OrdinalIgnoreCase) ||          // setup.sh / setup.ps1
                 secret.Contains("CHANGE_THIS", StringComparison.OrdinalIgnoreCase))
                 return "JwtSettings:SecretKey must be set to a private, random secret of at least 32 characters.";
 
