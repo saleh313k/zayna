@@ -744,7 +744,16 @@
     "tabAll": "All",
     "confirmComplete": "Mark this appointment as completed? This cannot be undone.",
     "confirmNoShow": "Mark the customer as a no-show? This cannot be undone.",
-    "confirmRemoveDayOff": "Remove this day off? Customers will be able to book that day again."
+    "confirmRemoveDayOff": "Remove this day off? Customers will be able to book that day again.",
+    "view": "View",
+    "view_list": "List",
+    "view_calendar": "Calendar",
+    "previousWeek": "Previous week",
+    "nextWeek": "Next week",
+    "thisWeek": "This week",
+    "allStylists": "All stylists",
+    "noneThisDay": "No bookings",
+    "calendarTruncated": "Too many bookings to load this week completely. Use the list view."
   },
   "reviews": {
     "title": "Reviews",

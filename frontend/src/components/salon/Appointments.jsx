@@ -5,27 +5,15 @@
 // ============================================
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { toast } from 'react-toastify';
 import Layout from '../common/Layout';
-import { apiError } from '../../utils/apiError';
 import { ownerService } from '../../services/ownerService';
 import { ErrorState, PaginationBar, Spinner } from '../admin/adminUi';
 import { BOOKING_STATUS, formatBookingDate, formatMoney } from '../../utils/bookingFormat';
 import { PageHeader, localName } from './ownerUi';
+import BookingActions from './BookingActions';
+import AppointmentCalendar from './AppointmentCalendar';
 
 const PAGE_SIZE = 20;
-// Changes that cannot be undone ask first: 3 completed, 4 cancelled, 5 no-show.
-const CONFIRM = { 3: 'owner.confirmComplete', 4: 'owner.confirmCancelBooking', 5: 'owner.confirmNoShow' };
-
-const ACTIONS = {
-  1: { key: 'confirm', label: 'Confirm', cls: 'btn-primary py-1 px-3 text-sm' },
-  2: { key: 'start', label: 'Start', cls: 'btn-outline py-1 px-3 text-sm' },
-  3: { key: 'complete', label: 'Complete', cls: 'btn-primary py-1 px-3 text-sm' },
-  5: { key: 'noShow', label: 'No-show', cls: 'btn-outline py-1 px-3 text-sm' },
-  4: { key: 'cancel', label: 'Cancel', cls: 'text-red-600 hover:underline text-sm' },
-};
-const ACTION_ORDER = [1, 2, 3, 5, 4];
-
 const Appointments = () => {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
@@ -38,7 +26,7 @@ const Appointments = () => {
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
-  const [busyId, setBusyId] = useState(null);
+  const [view, setView] = useState('list');
   const requestId = useRef(0);
 
   const load = useCallback(async () => {
@@ -62,21 +50,6 @@ const Appointments = () => {
 
   const changeScope = (s) => { setScope(s); setPage(1); };
 
-  const act = async (booking, target) => {
-    if (CONFIRM[target] && !window.confirm(`${t(CONFIRM[target])}\n${booking.customer?.name || ''} - ${booking.bookingDate} ${booking.startTime}`)) return;
-    setBusyId(booking.id);
-    try {
-      if (target === 4) await ownerService.cancelBooking(booking.id);
-      else await ownerService.updateBookingStatus(booking.id, target);
-      toast.success(t('owner.saved', 'Saved'));
-    } catch (err) {
-      toast.error(apiError(t, err));
-    } finally {
-      setBusyId(null);
-      await load(); // always refresh: the booking may have changed in the meantime
-    }
-  };
-
   const tabs = [
     { key: 'today', label: t('owner.tabToday', 'Today'), count: counts.today },
     { key: 'upcoming', label: t('owner.tabUpcoming', 'Upcoming'), count: counts.upcoming },
@@ -89,6 +62,15 @@ const Appointments = () => {
       <div className="max-w-7xl mx-auto">
         <PageHeader title={t('salon.appointments', 'Appointments')} subtitle={t('owner.appointmentsSubtitle', 'Manage your bookings')} />
 
+        <div className="flex gap-2 mb-4" role="group" aria-label={t('owner.view')}>
+          {['list', 'calendar'].map((v) => (
+            <button type="button" key={v} aria-pressed={view === v} onClick={() => { setView(v); if (v === 'list') load(); }} className={view === v ? 'px-4 py-2 bg-primary text-white rounded-lg' : 'px-4 py-2 border rounded-lg bg-white'}>
+              {t(`owner.view_${v}`)}
+            </button>
+          ))}
+        </div>
+
+        {view === 'calendar' ? <AppointmentCalendar /> : (<>
         <div className="card mb-6">
           <div className="flex flex-wrap gap-3 items-center justify-between">
             <div className="flex flex-wrap gap-2">
@@ -141,7 +123,6 @@ const Appointments = () => {
                 <tbody>
                   {bookings.map((b) => {
                     const s = BOOKING_STATUS[b.status];
-                    const actions = ACTION_ORDER.filter((a) => b.allowedStatuses.includes(a));
                     return (
                       <tr key={b.id} className="border-b hover:bg-gray-50">
                         <td className="py-4 px-4" data-label={t('admin.customer')}>
@@ -167,14 +148,7 @@ const Appointments = () => {
                           <span className={`badge ${s?.badge || ''}`}>{s ? t(`admin.status_${s.key}`, s.label) : b.status}</span>
                         </td>
                         <td className="py-4 px-4" data-label={t('admin.actions')}>
-                          <div className="flex flex-wrap items-center gap-2">
-                            {actions.length === 0 && <span className="text-gray-400 text-sm">-</span>}
-                            {actions.map((a) => (
-                              <button key={a} className={`${ACTIONS[a].cls} disabled:opacity-50`} disabled={busyId === b.id} onClick={() => act(b, a)}>
-                                {t(`owner.action_${ACTIONS[a].key}`, ACTIONS[a].label)}
-                              </button>
-                            ))}
-                          </div>
+                          <BookingActions booking={b} onChanged={load} />
                         </td>
                       </tr>
                     );
@@ -185,6 +159,7 @@ const Appointments = () => {
           )}
           {!error && <PaginationBar page={page} pageSize={PAGE_SIZE} total={total} onPageChange={setPage} />}
         </div>
+        </>)}
       </div>
     </Layout>
   );
