@@ -10,7 +10,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import ClaimPrompt from '../claim/ClaimPrompt';
 import { useClaimState } from '../claim/useClaimState';
 import { bookingPath, listingCity, listingName } from '../../utils/directory';
-import { SITE, salonPath, salonIntro, salonTitle, salonDescription, salonSchema, openingSpec } from '../../utils/seo';
+import { SITE, salonPath, salonIntro, salonTitle, salonDescription, salonSchema, openingSpec, nearbySalons } from '../../utils/seo';
 import { salonService } from '../../services/salonService';
 import Layout from '../common/Layout';
 import {
@@ -146,6 +146,7 @@ const SalonDetail = () => {
   const salonId = slug.split('-').slice(-5).join('-');
 
   const [salon,         setSalon        ] = useState(null);
+  const [nearby,        setNearby       ] = useState([]);
   const [loading,       setLoading      ] = useState(true);
   const [notFound,      setNotFound     ] = useState(false);
   const [loadError,     setLoadError    ] = useState(false);
@@ -155,6 +156,17 @@ const SalonDetail = () => {
   const [shareMsg,      setShareMsg     ] = useState('');
 
   // ── Fetch ──────────────────────────────────────────────────────────────
+  useEffect(() => {
+    let stale = false;
+    setNearby([]);
+    if (salon) {
+      salonService.getAllPublicSalons()
+        .then((all) => { if (!stale) setNearby(nearbySalons(salon, all)); })
+        .catch(() => {}); // the links are optional
+    }
+    return () => { stale = true; };
+  }, [salon]);
+
   useEffect(() => {
     const fetchSalon = async () => {
       setLoading(true);
@@ -431,6 +443,16 @@ const SalonDetail = () => {
               <h2 id="nearby-heading" className="text-xl font-semibold text-primary mb-2">
                 {t('salon.moreSalons', { city: displayCity })}
               </h2>
+              <ul className="mb-3 space-y-1">
+                {nearby.map((n) => (
+                  <li key={n.id}>
+                    <Link to={salonPath(n)} className="text-primary hover:underline">
+                      <bdi>{(i18n.language.startsWith('ar') && n.nameAr) || n.name || n.nameAr}</bdi>
+                    </Link>
+                    <span className="text-sm text-gray-500"> · {t('salon.distanceKm', { n: n.km.toFixed(1) })}</span>
+                  </li>
+                ))}
+              </ul>
               <Link
                 to={`/salons?city=${encodeURIComponent(salonCity)}`}
                 className="text-sm text-primary hover:underline"

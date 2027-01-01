@@ -2,7 +2,7 @@
 import http from 'node:http';
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-import { SITE, salonPath, salonIntro, salonTitle, salonDescription, salonSchema } from '../src/utils/seo.js';
+import { SITE, salonPath, salonIntro, salonTitle, salonDescription, salonSchema, nearbySalons } from '../src/utils/seo.js';
 
 const esc = (v) => String(v).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const valid = (s) => s?.id && (s.name || s.nameAr);
@@ -13,7 +13,7 @@ export const sitemap = (salons) => {
   return `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls}</urlset>`;
 };
 
-export const renderSalon = (template, s) => {
+export const renderSalon = (template, s, nearby = []) => {
   const title = esc(salonTitle(s));
   const desc = esc(salonDescription(s));
   const url = esc(SITE + salonPath(s));
@@ -26,6 +26,7 @@ export const renderSalon = (template, s) => {
   ].join('');
   const body = `<main><h1>${esc(s.name || s.nameAr)}</h1><p>${esc(salonIntro(s))}</p>`
     + (s.nameAr ? `<p lang="ar" dir="rtl">${esc(salonIntro(s, 'ar'))}</p>` : '')
+    + (nearby.length ? `<h2>Nearby salons</h2><ul>${nearby.map((n) => `<li><a href="${esc(salonPath(n))}">${esc(n.name || n.nameAr)}</a></li>`).join('')}</ul>` : '')
     + '<a href="/salons">All salons</a></main>';
   // Replacer functions keep "$" in salon data literal.
   return template
@@ -34,7 +35,18 @@ export const renderSalon = (template, s) => {
     .replace('<div id="root"></div>', () => `<div id="root">${body}</div>`);
 };
 
-export const createServer = ({ template, api }) => http.createServer(async (req, res) => {
+export const createServer = ({ template, api }) => {
+  // The full list is reused for five minutes so each salon page does not download it again.
+  let cache = { until: 0, salons: [] };
+  const allSalons = async () => {
+    if (Date.now() < cache.until) return cache.salons;
+    const r = await fetch(`${api}/publicSalons`, { signal: AbortSignal.timeout(10000) });
+    if (!r.ok) throw new Error(`API ${r.status}`);
+    cache = { salons: await r.json(), until: Date.now() + 300000 };
+    return cache.salons;
+  };
+
+  return http.createServer(async (req, res) => {
   const send = (status, type, body, headers = {}) => {
     res.writeHead(status, { 'Content-Type': `${type}; charset=utf-8`, 'Cache-Control': 'no-cache', ...headers });
     res.end(body);
@@ -44,11 +56,7 @@ export const createServer = ({ template, api }) => http.createServer(async (req,
     : template);
   try {
     const { pathname, search } = new URL(req.url, SITE);
-    if (pathname === '/sitemap.xml') {
-      const r = await fetch(`${api}/publicSalons`, { signal: AbortSignal.timeout(10000) });
-      if (!r.ok) throw new Error(`API ${r.status}`);
-      return send(200, 'application/xml', sitemap(await r.json()));
-    }
+    if (pathname === '/sitemap.xml') return send(200, 'application/xml', sitemap(await allSalons()));
     const id = pathname.match(/^\/salons\/[^/]+\/[^/]*?([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})\/?$/i)?.[1];
     if (!id) return shell(404);
     const r = await fetch(`${api}/publicSalons/${id}`, { signal: AbortSignal.timeout(5000) });
@@ -57,12 +65,15 @@ export const createServer = ({ template, api }) => http.createServer(async (req,
     const salon = await r.json();
     if (!valid(salon)) return shell(404);
     if (pathname !== salonPath(salon)) return send(301, 'text/html', '', { Location: salonPath(salon) + search });
-    return send(200, 'text/html', renderSalon(template, salon));
+    // A page without neighbour links is better than no page.
+    const nearby = nearbySalons(salon, await allSalons().catch(() => []));
+    return send(200, 'text/html', renderSalon(template, salon, nearby));
   } catch (error) {
     console.error(error.message);
     return shell(503); // temporary: crawlers retry, visitors still get the app
   }
-});
+  });
+};
 
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   createServer({

@@ -188,7 +188,8 @@
     "workingHours": "ساعات العمل",
     "ratingLabel": "التقييم {{rating}} من 5",
     "reviewCount": "التقييمات: {{n}}",
-    "pageTitle": "{{name}} | صالون على زينة"
+    "pageTitle": "{{name}} | صالون على زينة",
+    "distanceKm": "على بعد {{n}} كم (بخط مستقيم)"
   },
   "stylist": {
     "dashboard": "لوحة تحكم المصفف",

@@ -58,3 +58,19 @@ export const salonSchema = (s) => ({
   address: { '@type': 'PostalAddress', streetAddress: s.address || undefined, addressLocality: s.city || undefined, addressCountry: 'OM' },
   geo: s.lat != null && s.lng != null ? { '@type': 'GeoCoordinates', latitude: s.lat, longitude: s.lng } : undefined,
 });
+
+const km = (a, b) => {
+  const rad = Math.PI / 180;
+  const x = (b.lng - a.lng) * rad * Math.cos(((a.lat + b.lat) / 2) * rad);
+  return 6371 * Math.hypot(x, (b.lat - a.lat) * rad);
+};
+
+// Straight-line distance, not driving distance. Salons without coordinates are skipped.
+export const nearbySalons = (salon, all, limit = 6) => {
+  const located = (s) => s?.id && (s.name || s.nameAr) && s.lat != null && s.lng != null;
+  if (!located(salon)) return [];
+  return all.filter((s) => located(s) && s.id !== salon.id)
+    .map((s) => ({ ...s, km: km(salon, s) }))
+    .sort((a, b) => a.km - b.km)
+    .slice(0, limit);
+};

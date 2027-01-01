@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { salonPath, salonTitle, salonDescription, salonSchema, openingSpec } from '../src/utils/seo.js';
+import { salonPath, salonTitle, salonDescription, salonSchema, openingSpec, nearbySalons } from '../src/utils/seo.js';
 import { sitemap, renderSalon } from '../server/seo-server.js';
 import { cityFromAddress } from '../server/propose-cities.js';
 
@@ -44,4 +44,9 @@ test('city comes only from a named place in the address', () => {
   assert.equal(cityFromAddress('Al Nuzha St, Sib 122, Oman').city, 'Muscat');
   assert.equal(cityFromAddress('Mutrah muscat Al khoud, مسقط 112, Oman').city, 'Muscat');
   assert.equal(cityFromAddress('Sohar St, Oman'), null);
+});
+
+test('nearby salons are ordered by distance and skip unlocated ones', () => {
+  const at = (id, lat) => ({ id, name: id, lat, lng: 58.4 });
+  assert.deepEqual(nearbySalons(at('me', 23.6), [at('far', 23.7), at('me', 23.6), at('near', 23.61), { id: 'none', name: 'none' }]).map((s) => s.id), ['near', 'far']);
 });

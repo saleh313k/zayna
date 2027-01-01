@@ -188,7 +188,8 @@
     "workingHours": "Opening hours",
     "ratingLabel": "Rated {{rating}} out of 5",
     "reviewCount": "Reviews: {{n}}",
-    "pageTitle": "{{name}} | Salon on ZAYNA"
+    "pageTitle": "{{name}} | Salon on ZAYNA",
+    "distanceKm": "{{n}} km away (straight line)"
   },
   "stylist": {
     "dashboard": "Stylist Dashboard",
