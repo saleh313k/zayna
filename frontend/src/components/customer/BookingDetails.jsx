@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
 import { FiCalendar, FiClock, FiMapPin, FiPhone, FiUser, FiScissors, FiCheckCircle } from 'react-icons/fi';
 import Layout from '../common/Layout';
+import RescheduleDialog from '../common/RescheduleDialog';
 import ReviewForm from '../reviews/ReviewForm';
 import { apiError } from '../../utils/apiError';
 import { bookingService } from '../../services/bookingService';
@@ -27,6 +28,7 @@ const BookingDetails = () => {
   const [cancelling, setCancelling] = useState(false);
   const [showCancel, setShowCancel] = useState(false);
   const [reason, setReason] = useState('');
+  const [moving, setMoving] = useState(false);
 
   const load = useCallback(async () => {
     setError(false);
@@ -157,6 +159,11 @@ const BookingDetails = () => {
 
         {/* Review: only for completed appointments (the server enforces this too) */}
         {booking.status === 3 && <ReviewForm bookingId={booking.id} />}
+
+        {booking.canReschedule && !showCancel && (
+          <button type="button" className="btn-outline me-4" onClick={() => setMoving(true)}>{t('reschedule.title')}</button>
+        )}
+        {moving && <RescheduleDialog booking={booking} onClose={() => setMoving(false)} onDone={load} />}
 
         {/* Cancel */}
         {isActive && booking.canCancel && !showCancel && (

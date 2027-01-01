@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
+import RescheduleDialog from '../common/RescheduleDialog';
 import { apiError } from '../../utils/apiError';
 import { ownerService } from '../../services/ownerService';
 
@@ -21,6 +22,7 @@ const ORDER = [1, 2, 3, 5, 4];
 export default function BookingActions({ booking, onChanged }) {
   const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
+  const [moving, setMoving] = useState(false);
   const actions = ORDER.filter((a) => booking.allowedStatuses.includes(a));
 
   const act = async (target) => {
@@ -40,12 +42,18 @@ export default function BookingActions({ booking, onChanged }) {
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      {actions.length === 0 && <span className="text-gray-400 text-sm">-</span>}
+      {actions.length === 0 && !booking.canReschedule && <span className="text-gray-400 text-sm">-</span>}
       {actions.map((a) => (
         <button type="button" key={a} className={`${ACTIONS[a].cls} disabled:opacity-50`} disabled={busy} onClick={() => act(a)}>
           {t(`owner.action_${ACTIONS[a].key}`)}
         </button>
       ))}
+      {booking.canReschedule && (
+        <button type="button" className="text-primary hover:underline text-sm disabled:opacity-50" disabled={busy} onClick={() => setMoving(true)}>
+          {t('reschedule.title')}
+        </button>
+      )}
+      {moving && <RescheduleDialog booking={booking} onClose={() => setMoving(false)} onDone={onChanged} />}
     </div>
   );
 }

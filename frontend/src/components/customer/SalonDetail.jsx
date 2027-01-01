@@ -7,6 +7,9 @@ import { useParams, Link, useNavigate } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../contexts/AuthContext';
+import ClaimPrompt from '../claim/ClaimPrompt';
+import { useClaimState } from '../claim/useClaimState';
+import { bookingPath, listingCity, listingName } from '../../utils/directory';
 import { toSlug } from '../../utils/slug';
 import { salonService } from '../../services/salonService';
 import Layout from '../common/Layout';
@@ -201,6 +204,7 @@ const SalonDetail = () => {
   const [loading,       setLoading      ] = useState(true);
   const [notFound,      setNotFound     ] = useState(false);
   const [loadError,     setLoadError    ] = useState(false);
+  const claimState = useClaimState(salonId);
   const [attempt,       setAttempt      ] = useState(0);
   const [phoneRevealed, setPhoneRevealed] = useState(false);
   const [shareMsg,      setShareMsg     ] = useState('');
@@ -290,7 +294,8 @@ const SalonDetail = () => {
   const salonSlug  = toSlug(salon.name);
   const salonCity  = city || salon.city || 'oman';
   const canonical  = buildCanonical(salonCity, salonSlug);
-  const displayName = i18n.language?.startsWith('ar') && salon.nameAr ? salon.nameAr : salon.name;
+  const displayName = listingName(salon, i18n.language);
+  const displayCity = listingCity(salon, i18n.language) || salonCity;
   const pageTitle  = t('salon.pageTitle', { name: displayName });
   const metaDesc   = buildMetaDesc(salon);
 
@@ -347,7 +352,7 @@ const SalonDetail = () => {
           <FiChevronRight className="w-3 h-3" />
           <Link to="/salons" className="hover:text-primary transition">{t('nav.salons', 'Salons')}</Link>
           <FiChevronRight className="w-3 h-3" />
-          <span className="text-primary font-medium truncate">{salon.name}</span>
+          <span className="text-primary font-medium truncate">{displayName}</span>
         </nav>
 
         {/* ── Hero ────────────────────────────────────────────── */}
@@ -395,6 +400,8 @@ const SalonDetail = () => {
           )}
         </div>
 
+        <ClaimPrompt salonId={salon.id} state={salon.isClaimed || salon.isActive ? 'claimed' : claimState} />
+
         {/* ── Two-column layout ────────────────────────────────── */}
         <div className="grid lg:grid-cols-3 gap-8">
 
@@ -406,7 +413,7 @@ const SalonDetail = () => {
             {/* Name + Rating */}
             <div>
               <h1 className="text-3xl md:text-4xl font-bold text-primary mb-2">
-                {salon.name}
+                {displayName}
               </h1>
               {salon.rating != null && (
                 <RatingStars rating={salon.rating} reviews={salon.reviews} />
@@ -471,13 +478,13 @@ const SalonDetail = () => {
             */}
             <section aria-labelledby="nearby-heading">
               <h2 id="nearby-heading" className="text-xl font-semibold text-primary mb-2">
-                {t('salon.moreSalons', { city: salonCity })}
+                {t('salon.moreSalons', { city: displayCity })}
               </h2>
               <Link
                 to={`/salons?city=${encodeURIComponent(salonCity)}`}
                 className="text-sm text-primary hover:underline"
               >
-                {t('salon.viewAllInCity', { city: salonCity })}
+                {t('salon.viewAllInCity', { city: displayCity })}
               </Link>
             </section>
 
@@ -572,7 +579,7 @@ const SalonDetail = () => {
 
               {salon.isActive ? (
                 <Link
-                  to="/book"
+                  to={bookingPath(salon)}
                   className="flex items-center justify-center gap-2 w-full bg-white text-primary font-semibold py-3 rounded-xl hover:bg-accent hover:text-white transition"
                 >
                   <FiCalendar className="w-4 h-4" />
@@ -606,22 +613,6 @@ const SalonDetail = () => {
             </div>
 
             {/* OWNER CTA */}
-            {!salon.isActive && (
-              <div className="card border-2 border-dashed border-primary/30 text-center space-y-2">
-                <p className="text-sm font-medium text-primary">
-                  {t('salon.areYouTheOwner', 'Are you the owner?')}
-                </p>
-                <p className="text-xs text-gray-500">
-                  {t('salon.claimDesc', 'Claim this page to enable online booking and manage your profile.')}
-                </p>
-                <Link
-                  to={`/claim/${salon.id}`}
-                  className="inline-block mt-1 w-full text-center bg-primary/10 text-primary font-semibold py-2.5 rounded-xl hover:bg-primary hover:text-white transition text-sm"
-                >
-                  {t('salon.claimThisPage')}
-                </Link>
-              </div>
-            )}
 
           </aside>
         </div>

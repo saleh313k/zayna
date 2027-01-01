@@ -1,36 +1,20 @@
-import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
+import { ADMIN_TOKEN, API_LOG, API_URL, PASSWORD, newPage as openPage, respectRateLimit, verificationLink } from './helpers.js';
 
-const { API_LOG, ADMIN_TOKEN, API_URL = 'https://localhost:7001/api' } = process.env;
-const PASSWORD = 'E2e-passw0rd!';
 const run = Date.now().toString(36);
 
 test.describe.configure({ mode: 'serial' });
 test.skip(!API_LOG || !ADMIN_TOKEN, 'Needs API_LOG and ADMIN_TOKEN (see e2e/README.md)');
+respectRateLimit(test);
 
 const tomorrow = () => {
   const d = new Date(Date.now() + 86_400_000);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 
-// The development API logs: "DEV ONLY - email verification link for <email>: <url>"
-const verificationLink = async (email) => {
-  let link;
-  await expect.poll(() => {
-    const escaped = email.replace(/[.+]/g, '\\$&');
-    link = readFileSync(API_LOG, 'utf8').match(new RegExp(`verification link for ${escaped}: (\\S+)`))?.[1];
-    return Boolean(link);
-  }, { message: `no verification link for ${email} in ${API_LOG}`, timeout: 20_000 }).toBe(true);
-  const url = new URL(link);
-  return url.pathname + url.hash; // open it on the frontend under test
-};
-
 const newPage = async (browser, errors) => {
-  const context = await browser.newContext();
-  await context.addInitScript(() => { if (!localStorage.getItem('language')) localStorage.setItem('language', 'en'); });
-  const page = await context.newPage();
+  const page = await openPage(browser);
   page.on('pageerror', (e) => errors.push(e.message));
-  page.on('dialog', (d) => d.accept());
   return page;
 };
 
@@ -193,6 +177,31 @@ test('owner sees a new booking in the list and calendar, then cancels it', async
   await owner.getByRole('button', { name: /E2E Customer/ }).click();
   await owner.getByRole('dialog').getByRole('button', { name: 'Cancel', exact: true }).click();
   await expect(owner.getByRole('dialog').getByRole('button', { name: 'Cancel', exact: true })).toHaveCount(0);
+});
+
+const move = async (scope, page) => {
+  await scope.getByRole('button', { name: 'Reschedule' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: /^\d{2}:\d{2}$/ }).last().click();
+  await dialog.getByRole('button', { name: 'Move to this time' }).click();
+  await expect(dialog).toHaveCount(0);
+};
+
+test('customer and owner reschedule a booking', async () => {
+  await book();
+  const id = customer.url().split('/').pop();
+  await move(customer.getByRole('main'), customer);
+  await expect(customer.getByText(/Booking moved/).first()).toBeVisible();
+
+  await owner.goto('/salon/appointments');
+  await owner.getByRole('button', { name: /^Upcoming/ }).click();
+  const row = owner.getByRole('row').filter({ hasText: 'E2E Customer' }).filter({ has: owner.getByRole('button', { name: 'Reschedule' }) });
+  await move(row, owner);
+
+  await customer.goto(`/booking/${id}`);
+  await customer.getByRole('button', { name: 'Cancel booking' }).click();
+  await customer.getByRole('button', { name: 'Yes, cancel booking' }).click();
+  await expect(customer.getByText('Cancelled').first()).toBeVisible();
 });
 
 test('Arabic pages are right-to-left and do not scroll sideways', async () => {

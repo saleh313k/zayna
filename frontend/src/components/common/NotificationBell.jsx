@@ -86,7 +86,9 @@ const NotificationBell = () => {
       notificationService.markRead(n.id).catch(refreshCount);
     }
     setOpen(false);
-    if (user.role === ROLES.SALON) navigate('/salon/appointments');
+    // 9 = SalonClaimDecision
+    if (n.type === 9 || n.type === 'SalonClaimDecision') navigate('/claims');
+    else if (user.role === ROLES.SALON) navigate('/salon/appointments');
     else if (n.bookingId) navigate(`/booking/${n.bookingId}`);
   };
 

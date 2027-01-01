@@ -5,6 +5,7 @@ import { FiArrowRight, FiChevronLeft, FiChevronRight, FiMapPin, FiPhone, FiSciss
 import { useAuth } from '../../contexts/AuthContext';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { salonService } from '../../services/salonService';
+import { bookingPath } from '../../utils/directory';
 import { toSlug } from '../../utils/slug';
 import { Reveal, Eyebrow } from './ui';
 
@@ -266,22 +267,13 @@ export default function SalonShowcase() {
 
                     <div className="zy-salon-footer">
                       <div>
-                        <span className="zy-owner-label">
-                          {t("salon.areYouTheOwner")}
-                        </span>
-
-                        {!isActive ? (
-                          <Link
-                            to={`/claim/${salon.id}`}
-                            className="zy-owner-link"
-                          >
-                            {t("salon.claim")}
-                          </Link>
-                        ) : (
-                          <span className="zy-owner-link">
-                            {t("salon.bookNow")}
-                          </span>
+                        {salon.isClaimed === false && (
+                          <>
+                            <span className="zy-owner-label">{t("salon.areYouTheOwner")}</span>
+                            <Link to={`/claim/${salon.id}`} className="zy-owner-link">{t("salon.claim")}</Link>
+                          </>
                         )}
+                        {isActive && <Link to={bookingPath(salon)} className="zy-owner-link">{t("salon.bookNow")}</Link>}
                       </div>
 
                       <Link to={detailUrl} className="zy-owner-link">

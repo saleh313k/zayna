@@ -20,6 +20,9 @@ export const bookingService = {
 
   getMyBookings: async () => (await api.get('/booking/my-bookings')).data,
   getBookingById: async (id) => (await api.get(`/booking/${id}`)).data,
+  getRescheduleSlots: async (id, date) =>
+    (await api.get(`/booking/${id}/reschedule-slots`, { params: { date } })).data,
+  reschedule: async (id, payload) => (await api.put(`/booking/${id}/reschedule`, payload)).data,
   cancelBooking: async (id, reason) =>
     (await api.post(`/booking/${id}/cancel`, { reason: reason || null })).data,
 };

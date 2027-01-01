@@ -11,6 +11,7 @@ import { formatMoney, localized } from '../../utils/bookingFormat';
 import Layout from '../common/Layout';
 import { FiMapPin, FiPhone, FiStar } from 'react-icons/fi';
 import { useAuth } from '../../contexts/AuthContext';
+import { bookingPath, listingCity, listingName } from '../../utils/directory';
 import { toSlug } from '../../utils/slug';
 
 
@@ -65,7 +66,7 @@ const SalonList = () => {
 
   // The directory has no separate city field yet, so a city also matches the address.
   const matches = (salon) => {
-    const text = `${salon.name || ''} ${salon.nameAr || ''} ${salon.city || ''} ${salon.address || ''}`.toLowerCase();
+    const text = `${salon.name || ''} ${salon.nameAr || ''} ${salon.city || ''} ${salon.cityAr || ''} ${salon.address || ''}`.toLowerCase();
     return text.includes(searchTerm.trim().toLowerCase()) && text.includes(city.toLowerCase());
   };
   const filteredSalons = salons.filter(matches);
@@ -159,7 +160,7 @@ const SalonList = () => {
                   {salon.photoUrl ? (
                     <img
                       src={salon.photoUrl}
-                      alt={salon.name}
+                      alt={listingName(salon, i18n.language)}
                       className="w-full h-full object-cover"
                     />
                   ) : (
@@ -205,7 +206,7 @@ const SalonList = () => {
                 {/* Name */}
                 <Link to={`/salons/${toSlug(salon.city || 'muscat')}/${toSlug(salon.name)}-${salon.id}`}>
                   <h3 className="text-xl font-semibold text-primary group-hover:text-accent transition-colors mb-2">
-                    {salon.name}
+                    {listingName(salon, i18n.language)}
                   </h3>
                 </Link>
 
@@ -214,7 +215,7 @@ const SalonList = () => {
                   {salon.address && (
                     <div className="flex items-center">
                       <FiMapPin className="me-2 flex-shrink-0" />
-                      <span className="truncate">{salon.address}</span>
+                      <span className="truncate">{[listingCity(salon, i18n.language), salon.address].filter(Boolean).join(' · ')}</span>
                     </div>
                   )}
 
@@ -265,13 +266,13 @@ const SalonList = () => {
 
                   {/* CTA */}
                   <div className="flex flex-col items-end">
-                    <span className="text-gray-500 text-sm">{!isActive && t('salon.areYouTheOwner')}</span>
+                    <span className="text-gray-500 text-sm">{salon.isClaimed === false && t('salon.areYouTheOwner')}</span>
 
                     {isActive ? (
-                      <Link to="/book" className="text-green-700 text-sm font-medium underline">
+                      <Link to={bookingPath(salon)} className="text-green-700 text-sm font-medium underline">
                         {t('salon.bookNow')}
                       </Link>
-                    ) : (
+                    ) : salon.isClaimed === false && (
                       <Link
                         to={`/claim/${salon.id}`}
                         className="text-primary font-medium hover:underline"

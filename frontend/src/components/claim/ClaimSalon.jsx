@@ -1,79 +1,103 @@
-// ============================================
-// src/components/claim/ClaimSalon.jsx
-// There is no claim endpoint yet, so this page never says a request was "sent".
-// It prepares a WhatsApp message that the owner sends themselves.
-// ============================================
-import React, { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+// /claim/:salonId - claim an existing directory listing. Contract: backend/SALON_CLAIMS_API.md
+import { useCallback, useEffect, useState } from 'react';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import Layout from '../common/Layout';
+import { useAuth } from '../../contexts/AuthContext';
+import { ROLES } from '../../constants/roles';
 import { salonService } from '../../services/salonService';
+import { claimService } from '../../services/claimService';
+import { isMissingEndpoint, latestClaimFor } from '../../utils/claims';
+import { listingName } from '../../utils/directory';
+import { ErrorState, Spinner } from '../admin/adminUi';
+import ClaimForm from './ClaimForm';
+import ClaimStatusCard from './ClaimStatusCard';
+import VerificationCode from './VerificationCode';
+import WhatsAppClaim from './WhatsAppClaim';
 
-const WHATSAPP_NUMBER = import.meta.env.VITE_WHATSAPP_NUMBER || '96891241276';
-const FIELDS = [
-  ['name', 'claim.ownerName', { autoComplete: 'name', required: true }],
-  ['phone', 'claim.phone', { type: 'tel', autoComplete: 'tel', required: true, minLength: 6, maxLength: 20 }],
-  ['business', 'claim.business', { autoComplete: 'organization', required: true }],
-  ['city', 'claim.city', { autoComplete: 'address-level2' }],
-];
+const Notice = ({ children }) => <div className="card text-center space-y-4 py-8">{children}</div>;
 
-const ClaimSalon = () => {
+export default function ClaimSalon() {
   const { salonId } = useParams();
-  const { t } = useTranslation();
-  const [form, setForm] = useState({ name: '', phone: '', business: '', city: '' });
-  const [link, setLink] = useState('');
+  const { pathname } = useLocation();
+  const { t, i18n } = useTranslation();
+  const { user } = useAuth();
+  const [data, setData] = useState({ listing: null, claim: null, claimed: false, pending: false });
+  const [state, setState] = useState('loading'); // loading | ready | unavailable | notFound | error
+  const [issued, setIssued] = useState(null);
+  const [retrying, setRetrying] = useState(false);
+  const signedInAs = user?.userId;
 
-  useEffect(() => {
-    let alive = true;
-    salonService.getPublicSalonById(salonId)
-      .then((s) => alive && s?.name && setForm((f) => ({ ...f, business: f.business || s.name })))
-      .catch(() => {}); // the owner can still type the business name
-    return () => { alive = false; };
-  }, [salonId]);
+  // `quiet` refreshes keep the form (and its error message) on screen.
+  const load = useCallback(async (quiet = false) => {
+    if (!quiet) setState('loading');
+    try {
+      const listing = await salonService.getPublicSalonById(salonId);
+      const status = await claimService.listingStatus(salonId);
+      const claim = signedInAs ? latestClaimFor(await claimService.getMine(), salonId) : null;
+      setData({ listing, claim, claimed: status.claimed, pending: status.pending });
+      setState('ready');
+    } catch (error) {
+      if (isMissingEndpoint(error)) setState('unavailable');
+      else setState([400, 404].includes(error.response?.status) ? 'notFound' : 'error');
+    }
+  }, [salonId, signedInAs]);
 
-  const change = (e) => { setForm({ ...form, [e.target.name]: e.target.value }); setLink(''); };
+  useEffect(() => { load(); }, [load]);
 
-  const submit = (e) => {
-    e.preventDefault();
-    const text = [
-      t('claim.messageIntro'),
-      ...FIELDS.map(([name, key]) => `${t(key)}: ${form[name]}`),
-      `ID: ${salonId}`,
-    ].join('\n');
-    const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`;
-    setLink(url);
-    window.open(url, '_blank', 'noopener');
+  const { listing, claim, claimed, pending } = data;
+
+  const body = () => {
+    if (state === 'loading') return <Spinner />;
+    if (state === 'error') return <div className="card"><ErrorState onRetry={() => load()} /></div>;
+    if (state === 'notFound') {
+      return (
+        <Notice>
+          <p>{t('salon.notFound')}</p>
+          <Link to="/salons" className="btn-primary inline-block">{t('salon.browseSalons')}</Link>
+        </Notice>
+      );
+    }
+    if (state === 'unavailable') return <WhatsAppClaim />;
+    if (issued) {
+      return (
+        <VerificationCode code={issued.verificationCode} expiresAt={issued.expiresAt} listingPhone={listing.phone}
+          onDone={() => { setIssued(null); setRetrying(false); load(); }} />
+      );
+    }
+    // A conflict on resubmission can change the claim, so the form is only kept while retrying an old one.
+    if (claim && !(retrying && claim.status !== 'Pending')) {
+      return (
+        <ClaimStatusCard claim={claim} onChanged={() => load()}
+          onRetry={claimed || pending ? undefined : () => setRetrying(true)} />
+      );
+    }
+    if (claimed) return <Notice><p>{t('errors.LISTING_ALREADY_CLAIMED')}</p></Notice>;
+    if (pending) return <Notice><p>{t('errors.CLAIM_ALREADY_ACTIVE')}</p></Notice>;
+    if (!user) {
+      return (
+        <Notice>
+          <p className="text-gray-700">{t('claim.needAccount')}</p>
+          <div className="flex flex-wrap justify-center gap-3">
+            <Link to={`/login?redirect=${pathname}`} className="btn-primary">{t('claim.signIn')}</Link>
+            <Link to="/register" state={{ from: pathname }} className="btn-outline">{t('claim.createAccount')}</Link>
+          </div>
+        </Notice>
+      );
+    }
+    if (user.role !== ROLES.CUSTOMER) {
+      return <Notice><p>{t(user.role === ROLES.SALON ? 'errors.SALON_EXISTS' : 'claim.adminAccount')}</p></Notice>;
+    }
+    return <ClaimForm listing={listing} onSubmitted={setIssued} onConflict={() => load(true)} />;
   };
 
   return (
     <Layout>
       <div className="max-w-xl mx-auto">
-        <h1 className="text-3xl text-primary mb-2">{t('claim.title')}</h1>
-        <p className="text-gray-600 mb-6">{t('claim.subtitle')}</p>
-
-        <form onSubmit={submit} className="card space-y-4">
-          {FIELDS.map(([name, key, props]) => (
-            <div key={name}>
-              <label htmlFor={`claim-${name}`} className="block text-sm font-medium mb-1">{t(key)}</label>
-              <input id={`claim-${name}`} name={name} value={form[name]} onChange={change} maxLength={100} className="input-field" {...props} />
-            </div>
-          ))}
-          <button type="submit" className="btn-primary w-full">{t('claim.submit')}</button>
-          {link && (
-            <p role="status" className="text-sm text-gray-700">
-              {t('claim.pressSend')}{' '}
-              <a href={link} target="_blank" rel="noreferrer" className="text-primary underline">{t('claim.openAgain')}</a>
-            </p>
-          )}
-        </form>
-
-        <p className="text-center text-sm text-gray-600 mt-6">
-          {t('claim.newSalon')}{' '}
-          <Link to="/register" className="text-primary font-medium underline">{t('claim.register')}</Link>
-        </p>
+        <h1 className="text-3xl text-primary mb-1">{t('claim.title')}</h1>
+        {listing && <p className="text-lg mb-6">{listingName(listing, i18n.language)}{listing.address ? ` · ${listing.address}` : ''}</p>}
+        {body()}
       </div>
     </Layout>
   );
-};
-
-export default ClaimSalon;
+}
