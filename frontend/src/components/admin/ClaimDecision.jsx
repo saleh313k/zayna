@@ -9,7 +9,9 @@ const METHODS = ['BusinessPhoneCall', 'Documents', 'InPerson'];
 
 export default function ClaimDecision({ claim, attempts, onChanged }) {
   const { t } = useTranslation();
-  const [method, setMethod] = useState(METHODS[0]);
+  // A listing without a published number cannot be verified by phone.
+  const methods = claim.listingPhone ? METHODS : METHODS.filter((m) => m !== 'BusinessPhoneCall');
+  const [method, setMethod] = useState(methods[0]);
   const [code, setCode] = useState('');
   const [note, setNote] = useState('');
   const [reason, setReason] = useState('');
@@ -56,7 +58,7 @@ export default function ClaimDecision({ claim, attempts, onChanged }) {
           <form onSubmit={verify} className="space-y-3">
             <label className="block text-sm font-medium" htmlFor="v-method">{t('adminClaims.methodLabel')}</label>
             <select id="v-method" className="input-field" value={method} onChange={(e) => setMethod(e.target.value)}>
-              {METHODS.map((m) => <option key={m} value={m}>{t(`adminClaims.method.${m}`)}</option>)}
+              {methods.map((m) => <option key={m} value={m}>{t(`adminClaims.method.${m}`)}</option>)}
             </select>
             {byPhone ? (
               <>

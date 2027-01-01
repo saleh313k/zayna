@@ -1,15 +1,13 @@
 # Backend changes the frontend needs
 
-Checked against `agent/backend` at `c510d98`. Nothing below is faked in the UI.
+Checked against `agent/backend` at `6ed355e`. Nothing below is faked in the UI.
 
-## Connected (needs `agent/backend` merged and deployed, including the claims migration)
+## Connected (needs `agent/backend` merged and deployed, including the claims and directory-field migrations)
 - Salon claims: `backend/SALON_CLAIMS_API.md` is authoritative.
+- Directory fields: `nameAr`, `city`, `cityAr`, `isClaimed`, `isActive`, `salonId`.
 - Rescheduling: `GET /api/booking/{id}/reschedule-slots`, `PUT /api/booking/{id}/reschedule`.
 
 ## Still needed
-1. **Directory fields (high).** `PublicSalonDto` has no `nameAr`, `city`, `isActive`, `isClaimed` or bookable
-   `salonId`. The profile asks `claim-status` per listing; list cards cannot, so they show no claim link until
-   `isClaimed` is returned. Arabic names never appear and city filtering matches the address.
 2. **Current session (medium).** `GET /api/auth/me` -> `{ userId, role, fullName, email, isEmailVerified }`.
    `customer/me` omits `isEmailVerified`, so verifying on another device leaves a stale banner until sign-in.
 3. **Lost verification code (low).** The code is returned once. Today the claimant must cancel and resubmit; a

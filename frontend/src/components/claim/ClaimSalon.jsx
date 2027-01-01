@@ -8,6 +8,7 @@ import { ROLES } from '../../constants/roles';
 import { salonService } from '../../services/salonService';
 import { claimService } from '../../services/claimService';
 import { isMissingEndpoint, latestClaimFor } from '../../utils/claims';
+import { listingName } from '../../utils/directory';
 import { ErrorState, Spinner } from '../admin/adminUi';
 import ClaimForm from './ClaimForm';
 import ClaimStatusCard from './ClaimStatusCard';
@@ -19,7 +20,7 @@ const Notice = ({ children }) => <div className="card text-center space-y-4 py-8
 export default function ClaimSalon() {
   const { salonId } = useParams();
   const { pathname } = useLocation();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { user } = useAuth();
   const [data, setData] = useState({ listing: null, claim: null, claimed: false, pending: false });
   const [state, setState] = useState('loading'); // loading | ready | unavailable | notFound | error
@@ -94,7 +95,7 @@ export default function ClaimSalon() {
     <Layout>
       <div className="max-w-xl mx-auto">
         <h1 className="text-3xl text-primary mb-1">{t('claim.title')}</h1>
-        {listing && <p className="text-lg mb-6">{listing.name}{listing.address ? ` · ${listing.address}` : ''}</p>}
+        {listing && <p className="text-lg mb-6">{listingName(listing, i18n.language)}{listing.address ? ` · ${listing.address}` : ''}</p>}
         {body()}
       </div>
     </Layout>
