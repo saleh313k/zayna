@@ -5,7 +5,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, "agent/**", "feature/**"]
   pull_request:
 
 permissions:
@@ -14,20 +14,18 @@ permissions:
 jobs:
   backend:
     runs-on: ubuntu-latest
-    # A throwaway SQL Server, for the migration and booking tests. Nothing here touches real data.
+    # A throw-away SQL Server that only exists for this run; the password below protects nothing else.
     services:
-      sql:
+      sqlserver:
         image: mcr.microsoft.com/mssql/server:2022-latest
         env:
-          ACCEPT_EULA: Y
-          MSSQL_SA_PASSWORD: Ci-Only-Passw0rd!
+          ACCEPT_EULA: "Y"
+          MSSQL_SA_PASSWORD: "Ci-only-${{ github.run_id }}-Aa1!"
         ports:
           - 1433:1433
         options: >-
-          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P 'Ci-Only-Passw0rd!' -Q 'SELECT 1'"
-          --health-interval 10s --health-retries 15
-    env:
-      ZAYNA_TEST_SQL: "Server=localhost,1433;User Id=sa;Password=Ci-Only-Passw0rd!;TrustServerCertificate=True"
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$MSSQL_SA_PASSWORD\" -Q 'SELECT 1'"
+          --health-interval 10s --health-timeout 5s --health-retries 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -37,18 +35,17 @@ jobs:
         run: dotnet restore backend/ZAYNA.sln
       - name: Build
         run: dotnet build backend/ZAYNA.sln -c Release --no-restore
-      - name: Test
-        run: dotnet test backend/ZAYNA.sln -c Release --no-build --verbosity normal
-      - name: Check the migrations match the model
-        working-directory: backend
+      - name: Check that the EF migrations match the model
         env:
-          ConnectionStrings__DefaultConnection: "Server=localhost,1433;Database=design;User Id=sa;Password=Ci-Only-Passw0rd!;TrustServerCertificate=True"
-          JwtSettings__SecretKey: ci-only-secret-key-that-is-long-enough-0123456789
-          Authentication__Google__ClientId: ci-placeholder
-          Cors__AllowedOrigins__0: http://localhost
+          ASPNETCORE_ENVIRONMENT: Development
         run: |
           dotnet tool restore
-          dotnet ef migrations has-pending-model-changes -p ZAYNA.API -s ZAYNA.API
+          dotnet ef migrations has-pending-model-changes --configuration Release --no-build --project backend/ZAYNA.API --startup-project backend/ZAYNA.API
+      - name: Test (including the SQL Server integration tests)
+        env:
+          ZAYNA_TEST_SQL: "Server=localhost,1433;User Id=sa;Password=Ci-only-${{ github.run_id }}-Aa1!;TrustServerCertificate=True"
+          ZAYNA_REQUIRE_SQL_TESTS: "true"
+        run: dotnet test backend/ZAYNA.sln -c Release --no-build --verbosity normal
 
   frontend:
     runs-on: ubuntu-latest

@@ -18,7 +18,7 @@
   <ItemGroup>
     <ProjectReference Include="..\ZAYNA.Infrastructure\ZAYNA.Infrastructure.csproj" />
     <ProjectReference Include="..\ZAYNA.Core\ZAYNA.Core.csproj" />
-    <!-- controllers and the migrations assembly, for the WhatsApp SQL Server tests -->
+    <!-- The EF migrations live in the API project; the SQL Server integration tests apply them. -->
     <ProjectReference Include="..\ZAYNA.API\ZAYNA.API.csproj" />
   </ItemGroup>
 </Project>

@@ -30,6 +30,37 @@ public class ConversationProcessor
 
     public async Task ProcessAsync(Guid conversationId, CancellationToken ct)
     {
+        var claimed = new List<Guid>();
+        await HandleAsync(conversationId, claimed, ct);
+        // Reached only if handling finished. Otherwise the messages stay "Pending" and RecoverAsync picks them up.
+        await ReleaseAsync(claimed, ct);
+    }
+
+    private async Task ReleaseAsync(List<Guid> ids, CancellationToken ct)
+    {
+        if (ids.Count == 0) return;
+        foreach (var m in await _db.WhatsAppMessages.Where(m => ids.Contains(m.Id)).ToListAsync(ct)) m.Status = DeliveryStatus.Received;
+        await _db.SaveChangesAsync(ct);
+    }
+
+    /// <summary>A crash or database error left messages claimed but unanswered. Nothing is re-run (a booking might
+    /// already exist): the customer is told, and staff take over.</summary>
+    public async Task RecoverAsync(Guid conversationId, CancellationToken ct)
+    {
+        var conversation = await _db.WhatsAppConversations.FirstOrDefaultAsync(c => c.Id == conversationId, ct);
+        if (conversation == null) return;
+        var orphaned = await _db.WhatsAppMessages
+            .Where(m => m.ConversationId == conversationId && m.Author == MessageAuthor.Customer && m.Status == DeliveryStatus.Pending)
+            .Select(m => m.Id).ToListAsync(ct);
+        var connection = await _db.WhatsAppConnections.FirstOrDefaultAsync(
+            c => c.SalonId == conversation.SalonId && c.Status == ConnectionStatus.Connected && c.AssistantEnabled, ct);
+        await ReleaseAsync(orphaned, ct); // first, so a failing hand-over is not retried forever
+        if (orphaned.Count > 0 && connection != null)
+            await HandoffAsync(connection, conversation, ct, text: Texts.Unknown(conversation.Language));
+    }
+
+    private async Task HandleAsync(Guid conversationId, List<Guid> claimed, CancellationToken ct)
+    {
         var conversation = await _db.WhatsAppConversations.FirstOrDefaultAsync(c => c.Id == conversationId, ct);
         if (conversation == null) return;
         var batch = await _db.WhatsAppMessages
@@ -43,11 +74,14 @@ public class ConversationProcessor
         var pending = conversation.PendingActionJson is { } json ? JsonSerializer.Deserialize<PendingAction>(json) : null;
 
         // Claimed BEFORE acting: after a crash a customer may miss a reply, but nothing is ever booked twice.
-        foreach (var m in batch) m.ProcessedAt = DateTime.UtcNow;
+        foreach (var m in batch) { m.ProcessedAt = DateTime.UtcNow; m.Status = DeliveryStatus.Pending; }
+        claimed.AddRange(batch.Select(m => m.Id));
         conversation.PendingActionJson = null;
         await _db.SaveChangesAsync(ct);
 
         if (connection is not { AssistantEnabled: true } || conversation.Mode == ConversationMode.Human) return;
+        // An administrator disabled the salon owner's account: the assistant must stop too.
+        if (!await _db.Salons.AsNoTracking().AnyAsync(s => s.Id == conversation.SalonId && s.User.IsActive, ct)) return;
         // Nothing can be sent with a dead token: leave it for staff, and spend no AI calls.
         if (connection.TokenInvalidAt != null) { await HandoffAsync(connection, conversation, ct, tell: false); return; }
 
@@ -269,6 +303,7 @@ public class ConversationProcessor
         }
 
         Booking? booking;
+        var previousStart = default(DateTime);
         try
         {
             if (p.Kind == "create")
@@ -290,16 +325,22 @@ public class ConversationProcessor
                 if (booking == null || booking.SalonId != conversation.SalonId || booking.CustomerId != conversation.CustomerId)
                     throw new AppException("BOOKING_NOT_FOUND", "Booking not found.", 404);
                 if (p.Kind == "cancel") await _bookings.CancelBookingAsync(booking.Id, "Cancelled on WhatsApp.", applyCustomerCutoff: true);
-                else await _bookings.RescheduleBookingAsync(booking.Id, p.Start.Date, p.Start.TimeOfDay);
+                else
+                {
+                    previousStart = booking.BookingDate.Date + booking.StartTime;
+                    if (await _bookings.RescheduleBookingAsync(booking.Id, p.Start.Date, p.Start.TimeOfDay, byCustomer: true) == null)
+                        throw new AppException("BOOKING_NOT_FOUND", "Booking not found.", 404);
+                }
             }
         }
-        catch (AppException ex)
+        // A concurrency conflict means another request changed the booking first: nothing of ours was saved.
+        catch (Exception ex) when (ex is AppException or DbUpdateConcurrencyException)
         {
             // Drop whatever the failed operation left tracked, so a later save cannot write it.
             _db.ChangeTracker.Clear();
             _db.Attach(conversation);
             await _sender.SendAsync(connection, conversation, MessageAuthor.Assistant,
-                ex.Code is "CANCELLATION_TOO_LATE" or "RESCHEDULE_TOO_LATE" ? Texts.TooLate(lang) : Texts.Failed(lang), ct);
+                ex is AppException { Code: "CANCELLATION_TOO_LATE" or "RESCHEDULE_TOO_LATE" } ? Texts.TooLate(lang) : Texts.Failed(lang), ct);
             return;
         }
 
@@ -315,6 +356,7 @@ public class ConversationProcessor
         {
             if (p.Kind == "cancel") await _notifications.SendBookingCancelledToSalonAsync(saved);
             else if (p.Kind == "create") await _notifications.SendNewBookingToSalonAsync(saved);
+            else await _notifications.SendBookingRescheduledAsync(saved, previousStart, byCustomer: true);
         }
         catch (Exception ex) { _logger.LogWarning("Salon notification failed for booking {BookingId}: {Error}", saved.Id, ex.GetType().Name); }
     }

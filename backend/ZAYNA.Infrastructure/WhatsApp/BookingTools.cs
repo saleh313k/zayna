@@ -63,6 +63,8 @@ public class BookingTools
         if (_connection.AllowCancel)
             specs.Add(Spec("CancelBooking", "Prepare a cancellation." + note, Bid, "\"bookingId\""));
         if (_connection.AllowReschedule)
+            specs.Add(Spec("GetRescheduleSlots", "Free start times for moving one of this customer's bookings.", $"{Bid},{Day}", "\"bookingId\",\"date\""));
+        if (_connection.AllowReschedule)
             specs.Add(Spec("RescheduleBooking", "Prepare moving a booking (same service and staff)." + note, $"{Bid},{Day},{Time}", "\"bookingId\",\"date\",\"time\""));
         return specs;
     }
@@ -83,6 +85,7 @@ public class BookingTools
                 "GetAvailableSlots" => await SlotsAsync(Guid.Parse(Arg(a, "serviceId")), Date(a), Opt(a, "staffId")),
                 "GetCustomerBookings" => await CustomerBookingsAsync(),
                 "TransferToHuman" => new ToolOutcome("Transferred.", Handoff: true),
+                "GetRescheduleSlots" when _connection.AllowReschedule => await RescheduleSlotsAsync(Guid.Parse(Arg(a, "bookingId")), Date(a)),
                 "CreateBooking" when _connection.AllowBooking => await PrepareCreateAsync(
                     Guid.Parse(Arg(a, "serviceId")), Guid.Parse(Arg(a, "staffId")), Date(a) + Clock(a)),
                 "CancelBooking" when _connection.AllowCancel => await PrepareChangeAsync("cancel", Guid.Parse(Arg(a, "bookingId")), null),
@@ -169,6 +172,14 @@ public class BookingTools
         return Json(new { date = date.ToString("yyyy-MM-dd"), available = result });
     }
 
+    private async Task<ToolOutcome> RescheduleSlotsAsync(Guid bookingId, DateTime date)
+    {
+        // Ownership first: the engine itself does not know who is asking.
+        if ((await UpcomingAsync()).All(b => b.Id != bookingId)) return Error("No such upcoming booking for this customer.");
+        var slots = await _bookings.GetRescheduleSlotsAsync(bookingId, date);
+        return Json(new { date = date.ToString("yyyy-MM-dd"), times = slots.Select(t => t.ToString(@"hh\:mm")) });
+    }
+
     /// <summary>This contact's live, not-yet-started bookings at THIS salon.</summary>
     private async Task<List<Booking>> UpcomingAsync()
     {
@@ -202,7 +213,8 @@ public class BookingTools
         if (booking == null) return Error("No such upcoming booking for this customer.");
         var service = await _db.Services.AsNoTracking().FirstAsync(s => s.Id == booking.ServiceId && s.SalonId == SalonId);
         var stylist = await _db.Stylists.AsNoTracking().Include(s => s.Branch).FirstAsync(s => s.Id == booking.StylistId && s.SalonId == SalonId);
-        // Availability for a move is checked by the booking engine itself (it ignores the booking being moved).
+        if (newStart is { } start && !(await _bookings.GetRescheduleSlotsAsync(bookingId, start.Date)).Contains(start.TimeOfDay))
+            return Error("That time is not available. Call GetRescheduleSlots.");
         return Prepared(kind, service, stylist, newStart ?? booking.BookingDate.Date + booking.StartTime, bookingId, booking.TotalPrice);
     }
 

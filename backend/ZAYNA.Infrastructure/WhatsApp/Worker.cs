@@ -13,6 +13,9 @@ public class WhatsAppWorker : BackgroundService
     private readonly ILogger<WhatsAppWorker> _logger;
     public WhatsAppWorker(IServiceScopeFactory scopes, ILogger<WhatsAppWorker> logger) { _scopes = scopes; _logger = logger; }
 
+    /// <summary>When the loop last came round; read by the health check.</summary>
+    public static DateTime LastCycleUtc { get; private set; } = DateTime.UtcNow;
+
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         var nextPurge = DateTime.UtcNow.AddMinutes(1);
@@ -28,12 +31,21 @@ public class WhatsAppWorker : BackgroundService
                         DateTime.UtcNow.AddDays(-days), stoppingToken);
                     nextPurge = DateTime.UtcNow.Add(removed > 0 ? TimeSpan.FromMinutes(1) : TimeSpan.FromHours(6));
                 }
-                List<Guid> ids;
+                LastCycleUtc = DateTime.UtcNow;
+                List<Guid> ids, orphaned;
                 using (var scope = _scopes.CreateScope())
                 {
                     var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+                    // Nothing is in flight at this point (one instance, cycles do not overlap).
+                    orphaned = await db.WhatsAppMessages.Where(m => m.Author == MessageAuthor.Customer && m.Status == DeliveryStatus.Pending)
+                        .Select(m => m.ConversationId).Distinct().Take(20).ToListAsync(stoppingToken);
                     ids = await db.WhatsAppMessages.Where(m => m.Author == MessageAuthor.Customer && m.ProcessedAt == null)
                         .Select(m => m.ConversationId).Distinct().Take(8).ToListAsync(stoppingToken);
+                }
+                foreach (var id in orphaned)
+                {
+                    using var scope = _scopes.CreateScope();
+                    await scope.ServiceProvider.GetRequiredService<ConversationProcessor>().RecoverAsync(id, stoppingToken);
                 }
                 await Task.WhenAll(ids.Select(async id =>
                 {

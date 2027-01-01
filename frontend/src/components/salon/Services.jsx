@@ -4,6 +4,7 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
+import { apiError } from '../../utils/apiError';
 import { ownerService } from '../../services/ownerService';
 import { formatMoney } from '../admin/adminUi';
 import { useOwner } from './OwnerContext';
@@ -52,7 +53,7 @@ const Services = () => {
       setEditing(null);
       await afterChange(res);
     } catch (err) {
-      toast.error(err.response?.data?.message || t('common.error'));
+      toast.error(apiError(t, err));
     } finally {
       setSaving(false);
     }
@@ -69,7 +70,7 @@ const Services = () => {
       toast.success(t('owner.saved', 'Saved'));
       await afterChange(res);
     } catch (err) {
-      toast.error(err.response?.data?.message || t('common.error'));
+      toast.error(apiError(t, err));
     } finally {
       setBusyId(null);
     }
@@ -93,12 +94,12 @@ const Services = () => {
                 <table className="w-full">
                   <thead>
                     <tr className="border-b">
-                      <th className="text-left py-3 px-4">{t('owner.service', 'Service')}</th>
-                      <th className="text-left py-3 px-4">{t('owner.category', 'Category')}</th>
-                      <th className="text-left py-3 px-4">{t('owner.duration', 'Duration')}</th>
-                      <th className="text-left py-3 px-4">{t('owner.price', 'Price')}</th>
-                      <th className="text-left py-3 px-4">{t('admin.status', 'Status')}</th>
-                      <th className="text-left py-3 px-4">{t('admin.actions', 'Actions')}</th>
+                      <th className="text-start py-3 px-4">{t('owner.service', 'Service')}</th>
+                      <th className="text-start py-3 px-4">{t('owner.category', 'Category')}</th>
+                      <th className="text-start py-3 px-4">{t('owner.duration', 'Duration')}</th>
+                      <th className="text-start py-3 px-4">{t('owner.price', 'Price')}</th>
+                      <th className="text-start py-3 px-4">{t('admin.status', 'Status')}</th>
+                      <th className="text-start py-3 px-4">{t('admin.actions', 'Actions')}</th>
                     </tr>
                   </thead>
                   <tbody>

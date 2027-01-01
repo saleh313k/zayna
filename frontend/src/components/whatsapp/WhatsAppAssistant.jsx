@@ -7,7 +7,6 @@ import { whatsappService } from '../../services/whatsappService';
 import ConnectionPanel from './ConnectionPanel';
 import SettingsPanel from './SettingsPanel';
 import Inbox from './Inbox';
-import './strings';
 
 const TABS = ['Inbox', 'Connection', 'Assistant', 'Stats'];
 const STATS = ['activeConversations', 'waitingForStaff', 'received', 'sentByAssistant', 'sentByStaff', 'bookingsCreated'];

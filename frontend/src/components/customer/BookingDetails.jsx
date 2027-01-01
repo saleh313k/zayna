@@ -8,6 +8,7 @@ import { toast } from 'react-toastify';
 import { FiCalendar, FiClock, FiMapPin, FiPhone, FiUser, FiScissors, FiCheckCircle } from 'react-icons/fi';
 import Layout from '../common/Layout';
 import ReviewForm from '../reviews/ReviewForm';
+import { apiError } from '../../utils/apiError';
 import { bookingService } from '../../services/bookingService';
 import { BOOKING_STATUS, formatBookingDate, formatMoney, localized } from '../../utils/bookingFormat';
 
@@ -50,7 +51,7 @@ const BookingDetails = () => {
       setShowCancel(false);
       await load();
     } catch (e) {
-      toast.error(e.response?.data?.message || t('common.error'));
+      toast.error(apiError(t, e));
       await load(); // the booking may have changed (e.g. the cancellation window just closed)
     } finally {
       setCancelling(false);
@@ -70,6 +71,9 @@ const BookingDetails = () => {
               ? t('bookingDetails.notFound', 'Booking not found.')
               : t('bookingDetails.loadError', 'Could not load this booking. Please try again.')}
           </p>
+          {!notFound && (
+            <button type="button" className="btn-outline me-3" onClick={() => { setLoading(true); load(); }}>{t('admin.retry')}</button>
+          )}
           <Link to="/dashboard" className="btn-primary">{t('bookingDetails.backToBookings', 'Back to my bookings')}</Link>
         </div>
       </Layout>

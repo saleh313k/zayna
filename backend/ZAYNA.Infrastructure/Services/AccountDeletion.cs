@@ -21,6 +21,7 @@ namespace ZAYNA.Infrastructure.Services
         public static async Task AnonymizeCustomerAsync(ApplicationDbContext context, User user, Customer? customer)
         {
             var phone = user.PhoneNumber;
+            var email = user.Email;
 
             await using var transaction = await context.Database.BeginTransactionAsync();
 
@@ -30,6 +31,9 @@ namespace ZAYNA.Infrastructure.Services
             {
                 context.OTPVerifications.RemoveRange(await context.OTPVerifications.Where(o => o.PhoneNumber == phone).ToListAsync());
             }
+
+            if (!string.IsNullOrWhiteSpace(email))
+                await context.EmailOutbox.Where(m => m.ToEmail == email).ExecuteDeleteAsync();
 
             if (customer != null)
             {

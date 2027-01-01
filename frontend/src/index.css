@@ -88,3 +88,12 @@
   transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
   transition-duration: 150ms;
 }
+
+/* Wide data tables become one card per row on phones (cells carry data-label). */
+@media (max-width: 767px) {
+  .stack-table thead { display: none; }
+  .stack-table, .stack-table tbody, .stack-table tr, .stack-table td { display: block; width: 100%; }
+  .stack-table tr { padding: 0.75rem 0; }
+  .stack-table td { padding: 0.25rem 0; }
+  .stack-table td::before { content: attr(data-label); display: block; font-size: 0.75rem; color: #6b7280; }
+}

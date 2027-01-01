@@ -374,6 +374,10 @@ namespace Zayna.Infrastructure.Services
             if (!user.IsActive)
                 throw new AppException("USER_DISABLED", "This account has been disabled.");
 
+            // Admins sign in with Google only (same rule as the email/password path).
+            if (user.Role == UserRole.Admin)
+                throw new AppException("ROLE_NOT_ALLOWED", "This account must sign in with Google.");
+
             if (!user.IsPhoneVerified)
             {
                 user.IsPhoneVerified = true;
@@ -425,12 +429,6 @@ namespace Zayna.Infrastructure.Services
                 throw new AppException("USER_NOT_FOUND", "User not found");
 
             return CreateJwt(user);
-        }
-
-        public Task<bool> ValidateTokenAsync(string token)
-        {
-            var handler = new JwtSecurityTokenHandler();
-            return Task.FromResult(handler.CanReadToken(token));
         }
 
         private Task<AuthResponseDto> BuildResponseAsync(User user)

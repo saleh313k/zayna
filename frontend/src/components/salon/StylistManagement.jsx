@@ -6,9 +6,9 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
+import { apiError } from '../../utils/apiError';
 import { ownerService } from '../../services/ownerService';
-import { formatDate } from '../admin/adminUi';
-import { toIsoDate } from '../../utils/bookingFormat';
+import { formatBookingDate, toIsoDate } from '../../utils/bookingFormat';
 import { useOwner } from './OwnerContext';
 import { Field, Modal, OwnerPage, PageHeader, localName } from './ownerUi';
 
@@ -67,7 +67,7 @@ const StylistManagement = () => {
       warnUpcoming(res);
       await reload();
     } catch (err) {
-      toast.error(err.response?.data?.message || t('common.error'));
+      toast.error(apiError(t, err));
     } finally {
       setSaving(false);
     }
@@ -85,7 +85,7 @@ const StylistManagement = () => {
       warnUpcoming(res);
       await reload();
     } catch (err) {
-      toast.error(err.response?.data?.message || t('common.error'));
+      toast.error(apiError(t, err));
     } finally {
       setBusyId(null);
     }
@@ -101,19 +101,23 @@ const StylistManagement = () => {
       setOffReason('');
       await reload();
     } catch (err) {
-      toast.error(err.response?.data?.message || t('common.error'));
+      toast.error(apiError(t, err));
     } finally {
       setSaving(false);
     }
   };
 
   const removeOffDay = async (date) => {
+    if (!window.confirm(t('owner.confirmRemoveDayOff'))) return;
+    setSaving(true);
     try {
       await ownerService.removeOffDay(daysOffFor, date);
       toast.success(t('owner.saved', 'Saved'));
       await reload();
     } catch (err) {
-      toast.error(err.response?.data?.message || t('common.error'));
+      toast.error(apiError(t, err));
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -152,11 +156,11 @@ const StylistManagement = () => {
                   <table className="w-full">
                     <thead>
                       <tr className="border-b">
-                        <th className="text-left py-3 px-4">{t('owner.stylist', 'Stylist')}</th>
-                        <th className="text-left py-3 px-4">{t('bookingFlow.branch', 'Branch')}</th>
-                        <th className="text-left py-3 px-4">{t('owner.servicesTitle', 'Services')}</th>
-                        <th className="text-left py-3 px-4">{t('admin.status', 'Status')}</th>
-                        <th className="text-left py-3 px-4">{t('admin.actions', 'Actions')}</th>
+                        <th className="text-start py-3 px-4">{t('owner.stylist', 'Stylist')}</th>
+                        <th className="text-start py-3 px-4">{t('bookingFlow.branch', 'Branch')}</th>
+                        <th className="text-start py-3 px-4">{t('owner.servicesTitle', 'Services')}</th>
+                        <th className="text-start py-3 px-4">{t('admin.status', 'Status')}</th>
+                        <th className="text-start py-3 px-4">{t('admin.actions', 'Actions')}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -246,8 +250,8 @@ const StylistManagement = () => {
                     <ul className="divide-y">
                       {dayOffStylist.offDays.map((d) => (
                         <li key={d.date} className="py-2 flex justify-between items-center gap-3">
-                          <span>{formatDate(`${d.date}T00:00:00`)}{d.reason ? ` - ${d.reason}` : ''}</span>
-                          <button className="text-red-600 hover:underline text-sm" onClick={() => removeOffDay(d.date)}>{t('owner.remove', 'Remove')}</button>
+                          <span>{formatBookingDate(d.date, lang)}{d.reason ? ` - ${d.reason}` : ''}</span>
+                          <button className="text-red-600 hover:underline text-sm disabled:opacity-50" disabled={saving} onClick={() => removeOffDay(d.date)}>{t('owner.remove', 'Remove')}</button>
                         </li>
                       ))}
                     </ul>

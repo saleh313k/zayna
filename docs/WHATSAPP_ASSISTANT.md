@@ -1,34 +1,40 @@
 # WhatsApp AI booking assistant
 
-## Status: not production ready
+## Status: not yet production ready
 | Check | Result |
 |---|---|
-| `dotnet build`, `dotnet test`, `dotnet ef` (where this was written) | **failed to start**: NuGet unreachable (NU1301), so nothing compiled |
-| Backend sources against ASP.NET Core 8 with **stand-ins for EF Core and SqlClient** | compile (not `Model.cs`, `ApplicationDbContext.cs`, `Program.cs`, migrations) |
-| `WhatsAppTests.cs` and `WhatsAppFlowTests.cs` against those stand-ins | 34/34 passed. **Not** evidence about SQL Server, EF or locking |
-| `WhatsAppMigrationTests.cs` | never run |
-| Migration columns and nullability against entities (static script) | match |
-| `vite build`, `signup.test.js` | passed, 2/2 |
-| Real SQL Server, Meta, AI provider, browser | **never run** |
+| Frontend `npm test` (including API contract and EN/AR key tests), `lint`, `build` | passed |
+| `CommittedSecretsTests` | 3/3 passed |
+| WhatsApp test files against **in-memory stand-ins** for EF Core, SqlClient and the SQL fixture | 39/39 passed. Not evidence about SQL Server, EF mapping or locking |
+| Migration columns against entities (static script) | matched |
+| `dotnet build`, `dotnet test`, `dotnet ef`, Docker | **not run**: NuGet unreachable where this was written |
+| `WhatsAppMigrationTests`, real SQL Server, real Meta, real AI model, browser rendering | **never run** |
 
 ## First: get real build and test results
-Open a pull request for this branch (do not merge). CI then starts a throwaway SQL Server, builds, runs all tests
-including the SQL ones, and checks the migrations against the model. Locally, with a disposable SQL Server:
+Push the branch. CI (now also on `feature/**`) builds with real packages, runs every test against a temporary SQL
+Server, checks that migrations match the model, and builds the Docker setup. Locally:
 ```
-export ZAYNA_TEST_SQL="Server=localhost,1433;User Id=sa;Password=...;TrustServerCertificate=True"
-dotnet build backend/ZAYNA.sln
+export ZAYNA_TEST_SQL="Server=localhost,1433;User Id=sa;Password=...;TrustServerCertificate=True"   # disposable server
 dotnet test backend/ZAYNA.sln
-cd backend && dotnet tool restore
-dotnet ef migrations has-pending-model-changes -p ZAYNA.API -s ZAYNA.API
 ```
-The last command needs the API's required settings (connection string, JWT secret, Google client id, CORS origin)
-in the environment; `ci.yml` shows placeholder values.
+Booking-flow, webhook, takeover and migration tests are in `ZAYNA.Tests/WhatsApp*Tests.cs` and share the
+`TestDatabase` fixture. The AI model and Meta are scripted there; only the end-to-end plan below covers them.
+
+## Operations
+- **Health:** `/health/whatsapp` is unhealthy if message processing has not cycled for 10 minutes. Point an uptime
+  monitor at it. It is deliberately not part of `/health/ready`.
+- **Logs:** the platform's JSON console logs. Alert on errors containing `WhatsApp`, `Webhook storage failed`,
+  `Assistant failed` or `Confirmation failed`. No external error-tracking service is integrated.
+- **Crash recovery:** messages claimed but not finished are handed to staff on the next cycle and never re-run.
+- **Backups:** `deploy/backup-db.sh` covers the new tables. Store `WHATSAPP_TOKEN_KEY` separately from the
+  backups; restoring without it means every salon reconnects. Restored backups bring back purged chats until the
+  next purge.
 
 ## Database migrations
 - `20261231000000_WhatsAppAssistant`: three new tables. `20261231010000_WhatsAppTokenHealth`: one nullable column
   on one of them. Neither alters or drops an existing object. Both were written by hand.
 - Apply: back up the database, then `dotnet ZAYNA.API.dll --migrate` (see `DEPLOYMENT.md`).
-- Roll back: `dotnet ef database update 20261230074754_NotificationUserIndex -p ZAYNA.API -s ZAYNA.API`.
+- Roll back: `dotnet ef database update 20261231000000_EmailOutbox -p ZAYNA.API -s ZAYNA.API`.
   This **deletes all WhatsApp connections and chats** (not bookings). Usually it is enough to leave the tables and
   redeploy the previous release.
 - Not rolled back by either: guest customer rows and bookings created through WhatsApp.
@@ -122,15 +128,12 @@ heuristic: wrong prices, names or dates, and unusual phrasings, can get through.
 - Message text is stored unencrypted in the database. Chats are purged after the retention period.
 - New WhatsApp code logs ids and error types, not tokens or message text. Verify with test 15.
 
-## For the other agents
-- **Backend:** handoffs add a `General` notification; `ZAYNA.Tests` now references `ZAYNA.API`; `ci.yml` has a SQL
-  Server service. `IBookingService.RescheduleBookingAsync` is new; `BookingService` slot logic can now ignore one
-  booking. Other shared edits: three `DbSet`s and one call in `ApplicationDbContext`, one registration line in
-  `Program.cs`, the model snapshot. If another migration lands first, regenerate this one.
-- WhatsApp customers are `User` rows with role Customer and **no email or phone** (no account matching, no
-  sign-in). Admin user lists will show them; the salon sees the phone in the booking notes.
-- **Frontend:** the bell opens the WhatsApp page for salon notifications without a booking. One import and route in `App.jsx`, one item in `Sidebar.jsx`. Strings live in
-  `components/whatsapp/strings.js`.
+## Integration with the rest of ZAYNA
+Uses the platform's `IBookingService` (including `RescheduleBookingAsync` with `byCustomer: true`),
+`INotificationService`, health checks, SQL test fixture and translation files. Shared edits: three `DbSet`s and the
+model call, service and health registration in `Program.cs`, one route, one sidebar item, the notification bell
+target, a `whatsapp` block in `en.json`/`ar.json`, the model snapshot, and `feature/**` in `ci.yml`.
+WhatsApp customers are `User` rows with role Customer and no email or phone, so they appear in admin user lists.
 
 ## Known limits
 - One API instance only (same as the reminder scheduler; the locks are in-process).
@@ -141,5 +144,6 @@ heuristic: wrong prices, names or dates, and unusual phrasings, can get through.
 - Text and button replies only; no voice or images. No template messages, so no WhatsApp reminders.
 - BSUID change events (`user_id_update`) are not handled: such a customer starts a new conversation, and
   without a shared phone number cannot manage earlier bookings there.
-- Rescheduling keeps the same service and staff member.
+- Rescheduling keeps the same service, staff member and branch.
+- Up to 8 conversations are processed at a time and a cycle waits for the slowest, so a slow AI provider delays others.
 - Publish the privacy additions (`WHATSAPP_PRIVACY_ADDENDUM.md`) after legal review.

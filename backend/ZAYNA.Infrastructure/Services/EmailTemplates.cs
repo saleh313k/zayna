@@ -146,6 +146,36 @@ namespace ZAYNA.Infrastructure.Services
                 Wrap(en, ar));
         }
 
+        public static EmailContent BookingRescheduled(BookingEmailModel m, DateTime previousStart)
+        {
+            var was = FormatDate(previousStart) + " " + FormatTime(previousStart.TimeOfDay);
+            var wasAr = FormatDateAr(previousStart) + " " + FormatTime(previousStart.TimeOfDay);
+            var en = Section("Your booking has a new time",
+                Greeting(m.CustomerName, false) + " your appointment was moved." +
+                (m.NeedsConfirmation ? " The salon will confirm the new time." : ""),
+                Row("Previous time", was) + DetailsEn(m));
+            var ar = Section("تم تغيير موعد حجزك",
+                Greeting(m.CustomerName, true) + " تم نقل موعدك." + (m.NeedsConfirmation ? " سيؤكد الصالون الموعد الجديد." : ""),
+                Row("الموعد السابق", wasAr) + DetailsAr(m));
+            return new EmailContent(
+                Clean($"Booking moved #{m.BookingNumber} | تم تغيير موعد الحجز #{m.BookingNumber}"),
+                Wrap(en, ar));
+        }
+
+        public static EmailContent BookingRescheduledForSalon(BookingEmailModel m, DateTime previousStart)
+        {
+            var en = Section("Booking moved by the customer",
+                "The appointment below has a new time; the previous one is free again." +
+                (m.NeedsConfirmation ? " Please confirm it in your ZAYNA dashboard." : ""),
+                Row("Previous time", FormatDate(previousStart) + " " + FormatTime(previousStart.TimeOfDay)) + SalonDetailsEn(m));
+            var ar = Section("نقل العميل موعد الحجز",
+                "للموعد التالي وقت جديد، وأصبح الوقت السابق متاحاً." + (m.NeedsConfirmation ? " يرجى تأكيده من لوحة التحكم." : ""),
+                Row("الموعد السابق", FormatDateAr(previousStart) + " " + FormatTime(previousStart.TimeOfDay)) + SalonDetailsAr(m));
+            return new EmailContent(
+                Clean($"Booking moved #{m.BookingNumber}: {FormatDate(m.Date)} {FormatTime(m.Time)} | تغيير موعد #{m.BookingNumber}"),
+                Wrap(en, ar));
+        }
+
         public static EmailContent BookingReminder(BookingEmailModel m)
         {
             var en = Section("Appointment reminder",

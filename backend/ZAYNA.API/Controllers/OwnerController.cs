@@ -548,6 +548,10 @@ namespace Zayna.API.Controllers
             if (date < today || date > today.AddDays(365)) return Invalid("Choose a date from today up to one year ahead.");
             if (Len(r.Reason) > 200) return Invalid("Reason must be at most 200 characters.");
 
+            // Same lock as booking creation: a booking and a day off for the same day cannot both be accepted.
+            await using var transaction = await _context.Database.BeginTransactionAsync();
+            await BookingLock.AcquireAsync(_context, id, date);
+
             if (await _context.StylistOffDays.AnyAsync(o => o.StylistId == id && o.OffDate == date))
                 return Conflict(new { success = false, code = "OFF_DAY_EXISTS", message = "This day is already marked as a day off." });
 
@@ -564,6 +568,7 @@ namespace Zayna.API.Controllers
 
             _context.StylistOffDays.Add(new StylistOffDay { StylistId = id, OffDate = date, Reason = Clean(r.Reason) });
             await _context.SaveChangesAsync();
+            await transaction.CommitAsync();
             return Ok(new { success = true });
         }
 

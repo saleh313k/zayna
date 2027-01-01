@@ -106,7 +106,7 @@ const NotificationBell = () => {
     new Date(asUtc(value)).toLocaleString(i18n.language, { dateStyle: 'medium', timeStyle: 'short' });
 
   return (
-    <div className="relative ltr:ml-4 rtl:mr-4" ref={rootRef}>
+    <div className="relative" ref={rootRef}>
       <button
         type="button"
         onClick={toggle}
@@ -127,7 +127,7 @@ const NotificationBell = () => {
       </button>
 
       {open && (
-        <div className="absolute end-0 top-full mt-2 w-80 max-w-[90vw] bg-white border border-gray-200 rounded-xl shadow-xl z-50">
+        <div className="fixed inset-x-3 top-20 sm:absolute sm:inset-x-auto sm:end-0 sm:top-full sm:mt-2 sm:w-80 bg-white border border-gray-200 rounded-xl shadow-xl z-50">
           <div className="flex items-center justify-between px-4 py-3 border-b">
             <h2 className="font-semibold">{t('notifications.title', 'Notifications')}</h2>
             {unread > 0 && (

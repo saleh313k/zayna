@@ -12,7 +12,7 @@ const LanguageSwitcher = () => {
     <button
       onClick={toggleLanguage}
       className={`flex items-center text-text hover:text-primary transition-colors`}
-      aria-label="Toggle Language"
+      aria-label={language === 'en' ? 'التبديل إلى العربية' : 'Switch to English'}
     >
       <span className={`  ltr:mr-2 rtl:ml-2 font-medium ${
         language === 'en' ? 'font-arabic' : 'font-sans'

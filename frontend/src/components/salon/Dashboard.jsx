@@ -115,10 +115,10 @@ const SalonDashboard = () => {
                       <table className="w-full">
                         <thead>
                           <tr className="border-b">
-                            <th className="text-left py-3 px-4">{t('admin.customer', 'Customer')}</th>
-                            <th className="text-left py-3 px-4">{t('admin.service', 'Service')}</th>
-                            <th className="text-left py-3 px-4">{t('admin.dateTime', 'Date & Time')}</th>
-                            <th className="text-left py-3 px-4">{t('admin.status', 'Status')}</th>
+                            <th className="text-start py-3 px-4">{t('admin.customer', 'Customer')}</th>
+                            <th className="text-start py-3 px-4">{t('admin.service', 'Service')}</th>
+                            <th className="text-start py-3 px-4">{t('admin.dateTime', 'Date & Time')}</th>
+                            <th className="text-start py-3 px-4">{t('admin.status', 'Status')}</th>
                           </tr>
                         </thead>
                         <tbody>

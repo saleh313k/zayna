@@ -6,6 +6,7 @@ import React, { useState } from 'react';
 import { GoogleLogin } from '@react-oauth/google';
 import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
+import { apiError } from '../../utils/apiError';
 import { useAuth } from '../../contexts/AuthContext';
 
 export const GOOGLE_CONFIGURED = Boolean(import.meta.env.VITE_GOOGLE_CLIENT_ID);
@@ -38,7 +39,7 @@ const GoogleSignIn = ({ onSuccess, register = false, role, salon, text = 'signin
       if (error.response?.data?.code === 'ACCOUNT_NOT_FOUND') {
         toast.error(t('auth.noAccountRegister', 'No account found for this Google account. Please register first.'));
       } else {
-        toast.error(error.response?.data?.message || t('auth.googleFailed', 'Google sign-in failed. Please try again.'));
+        toast.error(error.response ? apiError(t, error) : t('errors.network'));
       }
     } finally {
       setBusy(false);

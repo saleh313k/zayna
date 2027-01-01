@@ -1,5 +1,5 @@
 // src/components/common/Sidebar.jsx
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { FiHome, FiCalendar, FiUsers, FiSettings, FiLogOut, FiMenu, FiX, FiCheckCircle, FiScissors, FiMapPin, FiStar, FiBarChart2, FiMessageCircle } from 'react-icons/fi';
 import { useState, useEffect } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
@@ -9,7 +9,15 @@ import { ROLES_BY_ID } from '../../constants/roles';
 const Sidebar = () => {
   const { user, logout } = useAuth();
   const { t } = useTranslation();
+  const { pathname } = useLocation();
   const [isOpen, setIsOpen] = useState(false); // پیش‌فرض بسته باشد
+
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') setIsOpen(false); };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [isOpen]);
 
   // قفل اسکرول وقتی سایدبار باز است
   useEffect(() => {
@@ -32,7 +40,7 @@ const Sidebar = () => {
     SALON: [
       { icon: FiHome, label: t('salon.dashboard'), path: '/salon/dashboard' },
       { icon: FiCalendar, label: t('salon.appointments'), path: '/salon/appointments' },
-      { icon: FiMessageCircle, label: t('whatsapp.menu', 'WhatsApp assistant'), path: '/salon/whatsapp' },
+      { icon: FiMessageCircle, label: t('whatsapp.menu'), path: '/salon/whatsapp' },
       { icon: FiScissors, label: t('salon.services'), path: '/salon/services' },
       { icon: FiUsers, label: t('salon.stylists'), path: '/salon/stylists' },
       { icon: FiMapPin, label: t('owner.branchesTitle', 'Branches & hours'), path: '/salon/branches' },
@@ -63,7 +71,10 @@ const Sidebar = () => {
     <>
       {/* دکمه منو - همیشه قابل مشاهده */}
       <button
+        type="button"
         onClick={() => setIsOpen(!isOpen)}
+        aria-label={t('nav.menu')}
+        aria-expanded={isOpen}
         className={`fixed top-24 ltr:left-4 rtl:right-4 z-50 p-2.5 bg-emerald-600 text-white rounded-lg shadow-lg transform transition-transform duration-300 ease-in-out ${
           isOpen ? 'ltr:translate-x-60 rtl:-translate-x-60' : 'ltr:-translate-x-0 rtl:translate-x-0'
         }`}
@@ -82,6 +93,8 @@ const Sidebar = () => {
 
       {/* سایدبار */}
       <aside
+        // Keep the closed drawer out of the tab order.
+        {...(isOpen ? {} : { inert: '' })}
         className={`fixed top-0 ltr:left-0 rtl:right-0 h-full w-64 bg-white shadow-lg z-40 transform transition-transform duration-300 ease-in-out ${
           isOpen ? 'ltr:translate-x-0 rtl:-translate-x-0' : 'ltr:-translate-x-full rtl:translate-x-full'
         }`}
@@ -90,7 +103,7 @@ const Sidebar = () => {
         <div className="p-6 border-b">
           <h1 className="text-2xl font-bold text-emerald-green">ZAYNA</h1>
           <p className="text-sm text-gray-600 mt-1">
-            {ROLES_BY_ID[user?.role]?.toLowerCase()} {t('panel')}
+            {t(`panel.${ROLES_BY_ID[user?.role]}`, '')}
           </p>
         </div>
 
@@ -101,7 +114,8 @@ const Sidebar = () => {
               key={item.path}
               to={item.path}
               onClick={closeSidebar} // بستن سایدبار بعد از کلیک
-              className="flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-green-50 hover:text-emerald-green transition-all duration-200 text-dark-brown group"
+              aria-current={pathname === item.path ? 'page' : undefined}
+              className={`${pathname === item.path ? 'bg-green-50 ' : ''}flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-green-50 hover:text-emerald-green transition-all duration-200 text-dark-brown group`}
             >
               <item.icon size={20} className="group-hover:text-emerald-green transition-colors" />
               <span className="font-medium">{item.label}</span>

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readSignupMessage } from './signup.js';
+import { readSignupMessage } from '../src/components/whatsapp/signup.js';
 
 const data = JSON.stringify({ type: 'WA_EMBEDDED_SIGNUP', event: 'FINISH', data: { waba_id: '1', phone_number_id: '2' } });
 

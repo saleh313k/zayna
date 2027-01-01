@@ -103,31 +103,10 @@ var jwtIssuer = jwtSettings["Issuer"];
 var jwtAudience = jwtSettings["Audience"];
 var expiryHoursValue = jwtSettings["ExpiryHours"];
 
-if (string.IsNullOrWhiteSpace(jwtSecret) ||
-    jwtSecret.Length < 32 ||
-    jwtSecret.StartsWith("YOUR_", StringComparison.OrdinalIgnoreCase) ||
-    jwtSecret.Contains("CHANGE_THIS", StringComparison.OrdinalIgnoreCase))
+var jwtKeyError = JwtKeyPolicy.Validate(jwtSecret, builder.Environment.IsDevelopment());
+if (jwtKeyError != null)
 {
-    throw new InvalidOperationException(
-        "JwtSettings:SecretKey must be set to a private, random secret of at least 32 characters.");
-}
-
-// The signing key that used to be committed to this public repository is burned and is refused in EVERY environment.
-// Only its SHA-256 fingerprint is stored here; a fingerprint cannot be turned back into the key.
-const string BurnedJwtKeyFingerprint = "98fec27b22d041ffa63b16e941d98e74a7904d5919e0750ec5dad52981ac47a2";
-var jwtSecretFingerprint = Convert.ToHexString(
-    System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(jwtSecret))).ToLowerInvariant();
-if (jwtSecretFingerprint == BurnedJwtKeyFingerprint)
-{
-    throw new InvalidOperationException(
-        "JwtSettings:SecretKey is a publicly known key (it was committed to the repository). Generate a new random secret.");
-}
-
-// appsettings.Development.json ships a DEV-ONLY key so local runs work; it must never reach a real deployment.
-if (!builder.Environment.IsDevelopment() && jwtSecret.StartsWith("DEV-ONLY", StringComparison.OrdinalIgnoreCase))
-{
-    throw new InvalidOperationException(
-        "JwtSettings:SecretKey is the development-only key. Set a private secret (e.g. JWT_SECRET_KEY) outside Development.");
+    throw new InvalidOperationException(jwtKeyError);
 }
 
 if (string.IsNullOrWhiteSpace(jwtIssuer) || string.IsNullOrWhiteSpace(jwtAudience))
@@ -142,7 +121,7 @@ if (!int.TryParse(expiryHoursValue, out var expiryHours) || expiryHours <= 0)
         "JwtSettings:ExpiryHours must be a positive integer.");
 }
 
-var secretKey = Encoding.UTF8.GetBytes(jwtSecret);
+var secretKey = Encoding.UTF8.GetBytes(jwtSecret!);
 
 builder.Services.AddAuthentication(options =>
 {
@@ -179,7 +158,7 @@ builder.Services.AddAuthentication(options =>
             var db = ctx.HttpContext.RequestServices.GetRequiredService<ApplicationDbContext>();
             var current = await db.Users.AsNoTracking()
                 .Where(u => u.Id == userId)
-                .Select(u => new { u.IsActive, u.PasswordHash })
+                .Select(u => new { u.IsActive, u.PasswordHash, u.Role })
                 .FirstOrDefaultAsync();
 
             if (current == null || !current.IsActive)
@@ -192,6 +171,10 @@ builder.Services.AddAuthentication(options =>
             // Tokens issued before this check existed carry no fingerprint and are rejected: those users sign in once more.
             var fingerprint = ctx.Principal?.FindFirst(SessionBinding.ClaimType)?.Value;
             if (!SessionBinding.Matches(fingerprint, current.PasswordHash))
+                ctx.Fail("Session ended: please sign in again.");
+
+            // The role inside the token must still be the account's role, so a role change ends older sessions.
+            if (ctx.Principal?.FindFirst(ClaimTypes.Role)?.Value != current.Role.ToString())
                 ctx.Fail("Session ended: please sign in again.");
         }
     };
@@ -272,7 +255,8 @@ if (trustForwardedHeaders)
 
 // Health: /health/live = the process answers; /health/ready = it can also reach the database.
 builder.Services.AddHealthChecks()
-    .AddCheck<DatabaseHealthCheck>("database", tags: new[] { "ready" });
+    .AddCheck<DatabaseHealthCheck>("database", tags: new[] { "ready" })
+    .AddCheck<WhatsAppWorkerHealthCheck>("whatsapp-worker", tags: new[] { "whatsapp" });
 
 // Register Services
 builder.Services.AddScoped(typeof(IRepository<>), typeof(GenericRepository<>));
@@ -290,7 +274,21 @@ else
     builder.Services.AddScoped<IEmailService, NoopEmailService>();
 builder.Services.AddScoped<IPaymentService, ThawaniPaymentService>();
 builder.Services.AddScoped<ILoyaltyService, LoyaltyService>();
-builder.Services.AddScoped<INotificationService, NotificationService>();
+// Booking emails are queued in the database and delivered by a background worker, so a request never waits for the
+// mail server. With no provider configured there is nothing to queue for.
+var emailEnabled = string.Equals(emailProvider, "SendGrid", StringComparison.OrdinalIgnoreCase) ||
+                   !string.IsNullOrWhiteSpace(builder.Configuration["Smtp:Host"]);
+if (emailEnabled)
+{
+    builder.Services.AddScoped<QueuedEmailService>();
+    builder.Services.AddScoped<INotificationService>(sp =>
+        ActivatorUtilities.CreateInstance<NotificationService>(sp, sp.GetRequiredService<QueuedEmailService>()));
+    builder.Services.AddHostedService<EmailOutboxWorker>();
+}
+else
+{
+    builder.Services.AddScoped<INotificationService, NotificationService>();
+}
 builder.Services.AddScoped<IBookingService, BookingService>();
 builder.Services.AddScoped<IOtpService, OtpService>();
 builder.Services.AddScoped<PublicSalonService>();
@@ -342,6 +340,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
 app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false });
+app.MapHealthChecks("/health/whatsapp", new HealthCheckOptions { Predicate = check => check.Tags.Contains("whatsapp") });
 app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = check => check.Tags.Contains("ready") });
 // ---------------------------------------------------------------------------------------------
 // Database migrations

@@ -35,6 +35,7 @@ namespace Zayna.API.Mapping
                 CancelledAt = b.CancelledAt,
                 CancellationReason = b.CancellationReason,
                 CanCancel = cancellableStatus && (!forCustomer || enoughNotice),
+                CanReschedule = cancellableStatus && (!forCustomer || enoughNotice),
                 AllowedStatuses = forCustomer
                     ? Array.Empty<int>()
                     : BookingService.GetAllowedTransitions(b.Status, start, localNow).Select(s => (int)s).ToArray(),

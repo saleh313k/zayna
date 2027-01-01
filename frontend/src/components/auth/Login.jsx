@@ -9,6 +9,7 @@ import GoogleSignIn from './GoogleSignIn';
 import EmailAuthForm from './EmailAuthForm';
 import LegalConsentNotice from '../legal/LegalConsentNotice';
 import { ROLES } from '../../constants/roles';
+import { safePath } from '../../utils/safePath';
 
 export const homeForRole = (role) => {
   switch (role) {
@@ -19,16 +20,6 @@ export const homeForRole = (role) => {
     default:
       return '/dashboard';
   }
-};
-
-// Only same-site paths are accepted as a post-login destination (no open redirects).
-const safePath = (value) => {
-  if (typeof value !== 'string') return null;
-  let v = value.trim();
-  if (!v) return null;
-  if (!v.startsWith('/')) v = `/${v}`;
-  if (v.startsWith('//') || v.includes('\\') || /^\/[a-z][a-z0-9+.-]*:/i.test(v)) return null;
-  return v;
 };
 
 const Login = () => {
@@ -69,7 +60,7 @@ const Login = () => {
 
         <p className="text-center text-sm text-gray-600 mt-6">
           {t('auth.newHere', 'New to Zayna?')}{' '}
-          <Link to="/register" className="text-primary font-medium">
+          <Link to="/register" state={{ from: destination }} className="text-primary font-medium">
             {t('auth.createAccountLink', 'Create an account')}
           </Link>
         </p>
