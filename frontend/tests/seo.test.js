@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { salonPath, salonTitle, salonDescription, salonSchema, openingSpec } from '../src/utils/seo.js';
 import { sitemap, renderSalon } from '../server/seo-server.js';
+import { cityFromAddress } from '../server/propose-cities.js';
 
 const a = { id: '11111111-1111-1111-1111-111111111111', name: 'Rose Salon', nameAr: 'صالون الورد', city: 'Muscat', address: 'Al Khuwair', phone: '+96890000000', rating: 4.8 };
 const b = { id: '22222222-2222-2222-2222-222222222222', name: 'Pearl', city: 'Sohar' };
@@ -32,4 +33,15 @@ test('schema and HTML do not publish ratings or phone numbers', () => {
 test('opening hours are converted or omitted', () => {
   assert.equal(openingSpec([{ day: 'Monday', hours: '9:00 AM–10:00 PM' }])[0].closes, '22:00');
   assert.equal(openingSpec([{ day: 'Friday', hours: 'Closed' }]), undefined);
+});
+
+test('shared AM/PM and split shifts are read correctly', () => {
+  const spec = openingSpec([{ day: 'Friday', hours: '1:00 – 10:00 PM' }, { day: 'Monday', hours: '10:00 AM – 2:00 PM, 3:30 – 11:00 PM' }]);
+  assert.deepEqual(spec.map((x) => `${x.opens}-${x.closes}`), ['13:00-22:00', '10:00-14:00', '15:30-23:00']);
+});
+
+test('city comes only from a named place in the address', () => {
+  assert.equal(cityFromAddress('Al Nuzha St, Sib 122, Oman').city, 'Muscat');
+  assert.equal(cityFromAddress('Mutrah muscat Al khoud, مسقط 112, Oman').city, 'Muscat');
+  assert.equal(cityFromAddress('Sohar St, Oman'), null);
 });

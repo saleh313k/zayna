@@ -31,19 +31,19 @@ export const salonDescription = (s, lang) => {
   return text.length > 155 ? `${text.slice(0, 154)}…` : text;
 };
 
-const to24h = (v = '') => {
-  const m = v.trim().match(/^(\d{1,2}):(\d{2})\s*([AP]M)?$/i);
-  if (!m) return null;
-  const h = m[3] ? (Number(m[1]) % 12) + (m[3].toUpperCase() === 'PM' ? 12 : 0) : Number(m[1]);
-  return `${String(h).padStart(2, '0')}:${m[2]}`;
+// Google writes a shared AM/PM once ("1:00 – 10:00 PM") and split shifts with commas.
+const toRange = (text) => {
+  if (/^open 24 hours$/i.test(text.trim())) return { opens: '00:00', closes: '23:59' };
+  const parts = text.split('–').map((v) => v.trim().match(/^(\d{1,2}):(\d{2})\s*([AP]M)?$/i));
+  if (parts.length !== 2 || !parts[0] || !parts[1]) return null;
+  const clock = (m, meridiem) => `${String(meridiem ? (Number(m[1]) % 12) + (meridiem.toUpperCase() === 'PM' ? 12 : 0) : Number(m[1])).padStart(2, '0')}:${m[2]}`;
+  return { opens: clock(parts[0], parts[0][3] || parts[1][3]), closes: clock(parts[1], parts[1][3]) };
 };
 
 // Unparseable hours (for example "Closed") are left out, never guessed.
 export const openingSpec = (parsed) => {
-  const spec = parsed.flatMap(({ day, hours }) => {
-    const [opens, closes] = hours.split('–').map(to24h);
-    return opens && closes ? [{ '@type': 'OpeningHoursSpecification', dayOfWeek: `https://schema.org/${day}`, opens, closes }] : [];
-  });
+  const spec = parsed.flatMap(({ day, hours }) => hours.split(',').map(toRange).filter(Boolean)
+    .map((range) => ({ '@type': 'OpeningHoursSpecification', dayOfWeek: `https://schema.org/${day}`, ...range })));
   return spec.length ? spec : undefined;
 };
 
