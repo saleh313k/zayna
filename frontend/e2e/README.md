@@ -20,3 +20,10 @@ The API rate limits sign-ups; if a run fails with "Too many attempts", wait and 
 
 Not covered: Google sign-in; phone OTP (the frontend has no phone screens); "start", "complete", "no-show" and
 reviews (the server only allows them at or after the appointment time).
+
+## Claim tests
+
+- `claim.ui.spec.js` runs with only the frontend (`npm run dev`, then `npx playwright test claim.ui`). Its API
+  responses are intercepted, so it checks the screens, not the integration.
+- `claim.real.spec.js` needs the claim endpoints (see `../BACKEND_REQUESTS.md`), plus `LISTING_ID`, the id of an
+  unclaimed directory listing: `LISTING_ID=... API_LOG=... ADMIN_TOKEN=... npx playwright test claim.real --project=desktop`.

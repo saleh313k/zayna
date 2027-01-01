@@ -22,7 +22,9 @@
     "forOwners": "For salon owners",
     "cta": "Get started free",
     "account": "Account menu",
-    "menu": "Menu"
+    "menu": "Menu",
+    "claims": "Salon claims",
+    "myClaims": "My salon claims"
   },
   "auth": {
     "phoneNumber": "Phone Number",
@@ -150,7 +152,7 @@
     "addService": "Add Service",
     "manageSchedule": "Manage Schedule",
     "areYouTheOwner": "Are You The Owner?",
-    "claim": "Claim It Now",
+    "claim": "Claim this salon",
     "unclaimed": "Call to Book",
     "verified": "Verified",
     "callToBookTooltip": "Online booking not available. Please call to book",
@@ -840,7 +842,13 @@
     "USER_DISABLED": "This account has been disabled.",
     "WEAK_PASSWORD": "Use 8 to 128 characters, not your email, and different from your old password.",
     "currentPassword": "Your current password is incorrect.",
-    "CONCURRENT_UPDATE": "This was just changed by someone else. Refresh and try again."
+    "CONCURRENT_UPDATE": "This was just changed by someone else. Refresh and try again.",
+    "CLAIM_EXISTS": "You already have a claim for this salon.",
+    "SALON_ALREADY_CLAIMED": "This salon is already managed by its owner.",
+    "CLAIM_NOT_PENDING": "This claim was already decided.",
+    "BOOKING_NOT_RESCHEDULABLE": "This booking can no longer be rescheduled.",
+    "RESCHEDULE_TOO_LATE": "It is too late to reschedule online. Please contact the salon.",
+    "SAME_TIME": "The booking is already at this time."
   },
   "claim": {
     "title": "Claim your salon",
@@ -854,7 +862,42 @@
     "pressSend": "Your request is not sent until you press send in WhatsApp.",
     "openAgain": "Open WhatsApp",
     "newSalon": "Not listed yet?",
-    "register": "Register your salon"
+    "register": "Register your salon",
+    "needAccount": "Create an account or sign in first. If your claim is approved, this account will manage the salon.",
+    "createAccount": "Create an account",
+    "signIn": "Sign in",
+    "adminAccount": "Administrator accounts cannot claim salons.",
+    "verifyFirst": "Verify your email before submitting. Use the banner at the top of the page to get a new link.",
+    "phoneHint": "We may call this number to confirm you represent the salon.",
+    "position": "Your role",
+    "positionOwner": "Owner",
+    "positionManager": "Manager",
+    "cr": "Commercial registration number (optional)",
+    "crHint": "Helps us verify your claim faster.",
+    "note": "Anything else we should know? (optional)",
+    "submitClaim": "Submit claim",
+    "submitted": "Your claim was received and is awaiting review.",
+    "reviewNote": "Our team reviews every claim. The salon is not yours until the claim is approved.",
+    "submittedOn": "Submitted {{date}}",
+    "status": {
+      "pending": "Pending",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "unknown": "Unknown"
+    },
+    "explain": {
+      "pending": "We are reviewing your claim. Check back here for the result.",
+      "approved": "Your claim was approved. Sign in to manage your salon.",
+      "rejected": "We could not approve this claim.",
+      "unknown": "We could not read the status of this claim. Please contact us."
+    },
+    "reason": "Reason",
+    "again": "Submit a new claim",
+    "openDashboard": "Open salon dashboard",
+    "signInAgain": "Sign in to your dashboard",
+    "mine": "My salon claims",
+    "none": "You have not claimed a salon.",
+    "unavailable": "Online claims are not available yet."
   },
   "faq": {
     "onlineBooking": {
@@ -879,5 +922,33 @@
     "title": "Something went wrong",
     "body": "Reload the page to try again.",
     "reload": "Reload"
+  },
+  "adminClaims": {
+    "title": "Salon claims",
+    "subtitle": "Check who is asking before approving",
+    "details": "Details",
+    "empty": "No claims here.",
+    "account": "Account email",
+    "listedPhone": "Phone on the public listing",
+    "verifyHint": "Call the number on the public listing to confirm before approving.",
+    "rejectReason": "Reason for rejection (shown to the claimant)",
+    "reject": "Reject claim",
+    "confirmApprove": "Give {{name}} control of {{salon}}?",
+    "approved": "Claim approved",
+    "rejected": "Claim rejected"
+  },
+  "reschedule": {
+    "title": "Reschedule",
+    "times": "Available times",
+    "noSlots": "No free times on this day. Choose another date.",
+    "confirm": "Move to this time",
+    "done": "Booking moved",
+    "pending": "Booking moved. The salon needs to confirm the new time."
+  },
+  "loyalty": {
+    "history": "Points history",
+    "show": "Show history",
+    "empty": "No points yet.",
+    "error": "Could not load your history."
   }
 }

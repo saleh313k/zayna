@@ -13,6 +13,7 @@ import { FiUser, FiMail, FiPhone, FiStar, FiLock, FiBell } from 'react-icons/fi'
 import { apiError } from '../../utils/apiError';
 import { customerService } from '../../services/customerService';
 import AccountData from './AccountData';
+import LoyaltyHistory from './LoyaltyHistory';
 
 const Profile = () => {
   const { t, i18n } = useTranslation();
@@ -206,6 +207,8 @@ const Profile = () => {
                 {t('customer.pointsHint', 'You earn 10 points for every completed appointment.')}
               </p>
             </div>
+
+            <LoyaltyHistory />
 
             {/* Statistics */}
             <div className="card">

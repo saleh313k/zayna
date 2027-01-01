@@ -395,6 +395,13 @@ const SalonDetail = () => {
           )}
         </div>
 
+        {!salon.isActive && !salon.isClaimed && (
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/30 bg-primary/5 px-4 py-3">
+            <p className="font-medium text-primary">{t('salon.areYouTheOwner')}</p>
+            <Link to={`/claim/${salon.id}`} className="btn-primary text-sm">{t('salon.claim')}</Link>
+          </div>
+        )}
+
         {/* ── Two-column layout ────────────────────────────────── */}
         <div className="grid lg:grid-cols-3 gap-8">
 
@@ -606,7 +613,7 @@ const SalonDetail = () => {
             </div>
 
             {/* OWNER CTA */}
-            {!salon.isActive && (
+            {!salon.isActive && !salon.isClaimed && (
               <div className="card border-2 border-dashed border-primary/30 text-center space-y-2">
                 <p className="text-sm font-medium text-primary">
                   {t('salon.areYouTheOwner', 'Are you the owner?')}

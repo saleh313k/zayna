@@ -29,6 +29,17 @@ export const customerService = {
     window.URL.revokeObjectURL(url);
   },
 
+  // The export serialises these rows with PascalCase names (no camel-case policy on the server).
+  getLoyaltyHistory: async () => {
+    const rows = (await api.get('/customer/me/export')).data.loyaltyHistory || [];
+    return rows.map((r) => ({
+      points: r.points ?? r.Points ?? 0,
+      transactionType: r.transactionType ?? r.TransactionType,
+      description: r.description ?? r.Description,
+      createdAt: r.createdAt ?? r.CreatedAt,
+    }));
+  },
+
   // Password accounts send currentPassword; Google-only accounts send confirmEmail (their email, typed).
   deleteAccount: async ({ currentPassword, confirmEmail }) => {
     const response = await api.post('/customer/me/delete', { currentPassword, confirmEmail });

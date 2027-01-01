@@ -30,9 +30,9 @@ const WizardRegistration = () => {
   // Someone who was on the way to book is registering as a customer.
   const [role, setRole] = useState(() => {
     if (location.state?.role === 'salon') return ROLES.SALON; // "Start your free trial" buttons
-    return destination?.startsWith('/book') ? ROLES.CUSTOMER : null;
+    return /^\/(book|claim\/)/.test(destination || '') ? ROLES.CUSTOMER : null;
   }); // ROLES.CUSTOMER | ROLES.SALON
-  const [step, setStep] = useState(location.state?.role === 'salon' ? 2 : 1);
+  const [step, setStep] = useState(location.state?.role === 'salon' || destination?.startsWith('/claim/') ? 2 : 1);
   const [salon, setSalon] = useState(emptySalon);
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(null); // null | 'customer' | 'salon'
