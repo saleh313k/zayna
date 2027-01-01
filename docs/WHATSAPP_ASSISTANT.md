@@ -26,7 +26,7 @@ Booking-flow, webhook, takeover and migration tests are in `ZAYNA.Tests/WhatsApp
 - **Logs:** the platform's JSON console logs. Alert on errors containing `WhatsApp`, `Webhook storage failed`,
   `Assistant failed` or `Confirmation failed`. No external error-tracking service is integrated.
 - **Crash recovery:** messages claimed but not finished are handed to staff on the next cycle and never re-run.
-- **Backups:** `deploy/backup-db.sh` covers the new tables. Store `WHATSAPP_TOKEN_KEY` separately from the
+- **Backups:** `deploy/scripts/backup.sh` (see `DEPLOYMENT.md`) covers the new tables. Store `WHATSAPP_TOKEN_KEY` separately from the
   backups; restoring without it means every salon reconnects. Restored backups bring back purged chats until the
   next purge.
 
