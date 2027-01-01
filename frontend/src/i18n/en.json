@@ -881,6 +881,7 @@
     "reload": "Reload"
   },
   "whatsapp": {
+    "notVerified": "ZAYNA has to verify your salon before the assistant can be connected or reply.",
     "menu": "WhatsApp assistant",
     "subtitle": "Let customers book by messaging your salon.",
     "tabInbox": "Conversations",

@@ -177,4 +177,22 @@ public class WhatsAppSafetyAndClientTests
         var openai = new OpenAiCompatibleClient(stub, config);
         Assert.Equal("GetStaffList", Assert.Single((await openai.CompleteAsync("s", turns, tools, default)).ToolCalls).Name);
     }
+
+    [Fact]
+    public void Guard_stops_the_model_quoting_its_rules()
+    {
+        const string rules = "Only state services, prices, staff, hours, availability and bookings that a tool returned.";
+        Assert.True(ReplyGuard.LeaksPrompt("My rules: Only state services, prices, staff, hours, availability and more", rules));
+        Assert.False(ReplyGuard.LeaksPrompt("Here are our services and prices.", rules));
+    }
+
+    [Fact]
+    public void Half_configured_server_is_reported_without_echoing_values()
+    {
+        Assert.Empty(WhatsAppConfig.Problems(Config()));
+        var problems = WhatsAppConfig.Problems(Config(("WhatsApp:AppId", "1"), ("WhatsApp:TokenEncryptionKey", "not-a-key")));
+        Assert.Contains(problems, p => p.Contains("AppSecret"));
+        Assert.Contains(problems, p => p.Contains("32 random bytes"));
+        Assert.DoesNotContain(problems, p => p.Contains("not-a-key"));
+    }
 }

@@ -58,6 +58,7 @@ export default function WhatsAppAssistant() {
         {!error && !data && <Spinner />}
         {data && (
           <>
+            {data.salonVerified === false && <p role="alert" className="text-amber-700 mb-3">{t('whatsapp.notVerified')}</p>}
             <nav className="flex gap-4 border-b mb-4 overflow-x-auto">
               {TABS.map((name) => (
                 <button key={name} type="button" onClick={() => setTab(name)} aria-current={tab === name ? 'page' : undefined}

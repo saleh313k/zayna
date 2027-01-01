@@ -50,6 +50,12 @@ namespace Zayna.API.Controllers
             catch (InvalidOperationException) { return false; }
         }
 
+        private async Task RequireVerifiedAsync(Guid salonId)
+        {
+            if (!await _db.Salons.AsNoTracking().AnyAsync(s => s.Id == salonId && s.IsVerified))
+                throw new AppException("SALON_NOT_VERIFIED", "ZAYNA has to verify your salon before you can use the assistant.", 409);
+        }
+
         private byte[] Key => TokenCipher.ParseKey(_config["WhatsApp:TokenEncryptionKey"]);
 
         private Task<WhatsAppConnection?> ConnectionAsync(Guid salonId) =>
@@ -65,6 +71,7 @@ namespace Zayna.API.Controllers
                 success = true,
                 metaConfigured = MetaConfigured,
                 aiConfigured = _ai.IsConfigured,
+                salonVerified = await _db.Salons.AsNoTracking().AnyAsync(s => s.Id == salonId && s.IsVerified),
                 signup = MetaConfigured ? new
                 {
                     appId = _config["WhatsApp:AppId"], configId = _config["WhatsApp:EmbeddedSignupConfigId"],
@@ -86,6 +93,7 @@ namespace Zayna.API.Controllers
         public async Task<IActionResult> Connect([FromBody] ConnectWhatsAppRequest r, CancellationToken ct)
         {
             var salonId = await SalonIdAsync();
+            await RequireVerifiedAsync(salonId);
             if (!MetaConfigured) throw new AppException("WHATSAPP_NOT_CONFIGURED", "WhatsApp is not set up on this server yet.", 503);
             if (!SignupState.IsValid(r.State, salonId, DateTimeOffset.UtcNow, Key))
                 throw new AppException("INVALID_STATE", "The connection attempt expired. Reload the page and try again.");
@@ -156,6 +164,7 @@ namespace Zayna.API.Controllers
                 throw new AppException("VALIDATION_FAILED", "Instructions are limited to 2000 characters and business information to 4000.");
             if (r.AssistantEnabled && (c.Status != ConnectionStatus.Connected || !_ai.IsConfigured))
                 throw new AppException("CANNOT_ENABLE", "The assistant needs a connected number and a configured AI provider.", 409);
+            if (r.AssistantEnabled) await RequireVerifiedAsync(c.SalonId);
             c.AssistantEnabled = r.AssistantEnabled;
             c.Language = r.Language;
             c.CustomInstructions = r.CustomInstructions?.Trim();

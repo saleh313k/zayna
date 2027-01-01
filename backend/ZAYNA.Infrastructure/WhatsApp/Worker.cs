@@ -18,6 +18,10 @@ public class WhatsAppWorker : BackgroundService
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        using (var scope = _scopes.CreateScope())
+            foreach (var problem in WhatsAppConfig.Problems(scope.ServiceProvider.GetRequiredService<IConfiguration>()))
+                _logger.LogError("WhatsApp configuration: {Problem}", problem);
+
         var nextPurge = DateTime.UtcNow.AddMinutes(1);
         while (!stoppingToken.IsCancellationRequested)
         {

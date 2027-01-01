@@ -49,6 +49,17 @@ public static class ReplyGuard
     private static readonly Regex StatusClaim = new(@"\b(is|are) (now )?confirmed\b|مؤكد|تم تأكيد", RegexOptions.IgnoreCase | RegexOptions.Compiled);
     private static readonly Regex Time = new(@"(?<!\d)([01]?\d|2[0-3]):([0-5]\d)(?!\d)", RegexOptions.Compiled);
 
+    /// <summary>True if the reply repeats a long run of the internal rules word for word.</summary>
+    public static bool LeaksPrompt(string reply, string rules)
+    {
+        const int window = 40;
+        var text = reply.ToLowerInvariant();
+        var secret = rules.ToLowerInvariant();
+        for (var i = 0; i + window <= secret.Length; i += 10)
+            if (text.Contains(secret.Substring(i, window))) return true;
+        return false;
+    }
+
     /// <param name="knownTexts">Tool results of this turn and the conversation so far.</param>
     public static bool IsSafe(string reply, IEnumerable<string> knownTexts, bool lookedUpBookings)
     {

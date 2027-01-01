@@ -250,6 +250,36 @@ public class WhatsAppResilienceTests
     }
 
     [SqlServerFact]
+    public async Task Unverified_salon_cannot_connect_and_gets_no_replies()
+    {
+        await using var w = await World.CreateAsync();
+        var db = w.Db();
+        (await db.Salons.FirstAsync(s => s.Id == w.SalonId)).IsVerified = false;
+        await db.SaveChangesAsync();
+        await w.SayAsync("OM.x", "hello");
+        Assert.Empty(w.Api.Sent);
+        var refused = await Assert.ThrowsAsync<AppException>(() => w.Owner().Connect(
+            new ConnectWhatsAppRequest("code", "1", "111", "state", null), default));
+        Assert.Equal("SALON_NOT_VERIFIED", refused.Code);
+    }
+
+    [SqlServerFact]
+    public async Task Booking_saved_but_response_lost_is_reported_as_uncertain_and_not_repeated()
+    {
+        await using var w = await World.CreateAsync();
+        w.Ai.Script.Enqueue(w.Book("10:00"));
+        await w.SayAsync("OM.y", "book 10");
+        w.LoseBookingResponse = true;
+        await w.SayAsync("OM.y", "yes");
+        Assert.Equal(1, await w.CountBookingsAsync());
+        Assert.Contains("cannot tell whether", w.Api.Last.Text);
+        Assert.DoesNotContain("Booked!", w.Api.Last.Text);
+        Assert.Equal(ConversationMode.Human, (await w.Db().WhatsAppConversations.AsNoTracking().SingleAsync()).Mode);
+        await w.SayAsync("OM.y", "yes");
+        Assert.Equal(1, await w.CountBookingsAsync());
+    }
+
+    [SqlServerFact]
     public async Task Messages_orphaned_by_a_crash_go_to_staff_without_rerunning()
     {
         await using var w = await World.CreateAsync();
@@ -359,6 +389,7 @@ internal sealed class World : IAsyncDisposable
 
     public Task IngestAsync(string user, string text, string? buttonId = null) => PostAsync(Hook(user, text, buttonId));
 
+    public bool LoseBookingResponse;
     public byte[] Key { get; private set; } = Array.Empty<byte>();
 
     public Task RecoverAsync(Guid conversationId) => Processor().RecoverAsync(conversationId, default);
@@ -369,7 +400,9 @@ internal sealed class World : IAsyncDisposable
     {
         var db = Db();
         var sender = new MessageSender(db, Api, _config, NullLogger<MessageSender>.Instance);
-        return new ConversationProcessor(db, _scenario.Service(db), _scenario.Clock, Ai, sender, Moq.Mock.Of<INotificationService>(),
+        IBookingService bookings = _scenario.Service(db);
+        if (LoseBookingResponse) bookings = LostResponse.Around(bookings);
+        return new ConversationProcessor(db, bookings, _scenario.Clock, Ai, sender, Moq.Mock.Of<INotificationService>(),
             NullLogger<ConversationProcessor>.Instance);
     }
 
@@ -400,6 +433,31 @@ internal sealed class World : IAsyncDisposable
     {
         foreach (var db in _contexts) await db.DisposeAsync();
         await _database.DisposeAsync();
+    }
+}
+
+/// <summary>The real booking engine, except that creating a booking commits and then times out.</summary>
+public class LostResponse : System.Reflection.DispatchProxy
+{
+    private IBookingService _inner = null!;
+
+    public static IBookingService Around(IBookingService inner)
+    {
+        var proxy = Create<IBookingService, LostResponse>();
+        ((LostResponse)(object)proxy)._inner = inner;
+        return proxy;
+    }
+
+    protected override object? Invoke(System.Reflection.MethodInfo? method, object?[]? args)
+    {
+        var result = method!.Invoke(_inner, args);
+        return method.Name == nameof(IBookingService.CreateBookingAsync) ? ThenTimeOut((Task<Booking>)result!) : result;
+    }
+
+    private static async Task<Booking> ThenTimeOut(Task<Booking> saved)
+    {
+        await saved;
+        throw new TimeoutException();
     }
 }
 
