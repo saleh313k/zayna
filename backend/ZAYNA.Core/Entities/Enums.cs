@@ -102,6 +102,8 @@ namespace ZAYNA.Core.Enums
         General = 5,
         // For salon owners (stored as an int column: adding members needs no migration)
         SalonNewBooking = 6,
-        SalonBookingCancelled = 7
+        SalonBookingCancelled = 7,
+        BookingRescheduled = 8,
+        SalonClaimDecision = 9
     }
 }

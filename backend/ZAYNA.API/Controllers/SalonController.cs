@@ -1,5 +1,6 @@
 
 ﻿// ZAYNA.API/Controllers/SalonController.cs
+using Zayna.API.Filters;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -49,7 +50,7 @@ namespace ZAYNA.API.Controllers
             {
                 query = query.Where(s =>
                     s.Branches.Any(b => b.City != null &&
-                        b.City.Equals(city, StringComparison.OrdinalIgnoreCase)));
+                        b.City == city)); // the database collation is case-insensitive
             }
 
             var salons = await query
@@ -189,6 +190,7 @@ namespace ZAYNA.API.Controllers
         /// Update salon profile
         /// </summary>
         [Authorize(Roles = "Salon,Admin")]
+        [LegacyEndpoint]
         [HttpPut("{id}")]
         public async Task<IActionResult> UpdateSalon(Guid id, [FromBody] UpdateSalonRequest request)
         {
@@ -210,22 +212,40 @@ namespace ZAYNA.API.Controllers
             salon.UpdatedAt = DateTime.UtcNow;
 
             await _salonRepository.UpdateAsync(salon);
-            return Ok(new { success = true, salon });
+            return Ok(new
+            {
+                success = true,
+                salon = new
+                {
+                    salon.Id, salon.UserId, salon.SalonName, salon.SalonNameAr, salon.AboutText, salon.AboutTextAr,
+                    salon.ContactPhone, salon.ContactEmail, salon.FacebookUrl, salon.InstagramUrl, salon.TwitterUrl,
+                    salon.IsVerified, salon.Rating, salon.TotalReviews, salon.CreatedAt, salon.UpdatedAt
+                }
+            });
         }
 
         /// <summary>
         /// Get salon branches
         /// </summary>
         [Authorize(Roles = "Salon,Admin")]
+        [LegacyEndpoint]
         [HttpGet("{salonId}/branches")]
         public async Task<IActionResult> GetSalonBranches(Guid salonId)
         {
             if (!await CanManageSalonAsync(salonId))
                 return Forbid();
 
+            // Projected: returning the entities would loop (branch -> hours -> branch) and fail to serialize.
             var branches = await _context.Branches
-                .Include(b => b.WorkingHours)
                 .Where(b => b.SalonId == salonId)
+                .Select(b => new
+                {
+                    b.Id, b.SalonId, b.BranchName, b.BranchNameAr, b.AddressLine, b.City, b.Region, b.PostalCode,
+                    b.Latitude, b.Longitude, b.PhoneNumber, b.IsActive, b.CreatedAt, b.UpdatedAt,
+                    WorkingHours = b.WorkingHours
+                        .Select(w => new { w.Id, w.BranchId, w.DayOfWeek, w.OpenTime, w.CloseTime, w.IsClosed })
+                        .ToList()
+                })
                 .ToListAsync();
 
             return Ok(new { success = true, branches });
@@ -235,6 +255,7 @@ namespace ZAYNA.API.Controllers
         /// Add branch
         /// </summary>
         [Authorize(Roles = "Salon,Admin")]
+        [LegacyEndpoint]
         [HttpPost("{salonId}/branches")]
         public async Task<IActionResult> AddBranch(Guid salonId, [FromBody] CreateBranchRequest request)
         {
@@ -264,6 +285,7 @@ namespace ZAYNA.API.Controllers
         /// Update branch
         /// </summary>
         [Authorize(Roles = "Salon,Admin")]
+        [LegacyEndpoint]
         [HttpPut("branches/{branchId}")]
         public async Task<IActionResult> UpdateBranch(Guid branchId, [FromBody] UpdateBranchRequest request)
         {
@@ -296,9 +318,22 @@ namespace ZAYNA.API.Controllers
                 return Forbid();
 
             var stylists = await _context.Stylists
-                .Include(s => s.StylistServices)
-                    .ThenInclude(ss => ss.Service)
                 .Where(s => s.SalonId == salonId && s.IsActive)
+                .Select(s => new
+                {
+                    s.Id, s.UserId, s.SalonId, s.BranchId, s.FullName, s.FullNameAr, s.Bio, s.BioAr,
+                    s.YearsOfExperience, s.IsActive, s.Rating, s.TotalReviews,
+                    StylistServices = s.StylistServices.Select(ss => new
+                    {
+                        ss.StylistId,
+                        ss.ServiceId,
+                        Service = new
+                        {
+                            ss.Service.Id, ss.Service.ServiceName, ss.Service.ServiceNameAr,
+                            ss.Service.DurationMinutes, ss.Service.Price, ss.Service.IsActive
+                        }
+                    }).ToList()
+                })
                 .ToListAsync();
 
             return Ok(new { success = true, stylists });
@@ -308,6 +343,7 @@ namespace ZAYNA.API.Controllers
         /// Add stylist
         /// </summary>
         [Authorize(Roles = "Salon,Admin")]
+        [LegacyEndpoint]
         [HttpPost("{salonId}/stylists")]
         public async Task<IActionResult> AddStylist(Guid salonId, [FromBody] CreateStylistRequest request)
         {
@@ -345,7 +381,15 @@ namespace ZAYNA.API.Controllers
             };
 
             await _stylistRepository.AddAsync(stylist);
-            return Ok(new { success = true, stylist });
+            return Ok(new
+            {
+                success = true,
+                stylist = new
+                {
+                    stylist.Id, stylist.UserId, stylist.SalonId, stylist.BranchId, stylist.FullName, stylist.FullNameAr,
+                    stylist.YearsOfExperience, stylist.IsActive
+                }
+            });
         }
 
         private bool TryGetCurrentUserId(out Guid userId)
@@ -366,15 +410,15 @@ namespace ZAYNA.API.Controllers
 
     // DTOs
     public record UpdateSalonRequest(
-        string SalonName,
-        string SalonNameAr,
-        string AboutText,
-        string AboutTextAr,
-        string ContactPhone,
-        string ContactEmail,
-        string FacebookUrl,
-        string InstagramUrl,
-        string TwitterUrl);
+        string? SalonName,
+        string? SalonNameAr,
+        string? AboutText,
+        string? AboutTextAr,
+        string? ContactPhone,
+        string? ContactEmail,
+        string? FacebookUrl,
+        string? InstagramUrl,
+        string? TwitterUrl);
 
     public record CreateBranchRequest(
         string BranchName,
@@ -388,11 +432,11 @@ namespace ZAYNA.API.Controllers
         string PhoneNumber);
 
     public record UpdateBranchRequest(
-        string BranchName,
-        string BranchNameAr,
-        string AddressLine,
-        string City,
-        string PhoneNumber,
+        string? BranchName,
+        string? BranchNameAr,
+        string? AddressLine,
+        string? City,
+        string? PhoneNumber,
         bool? IsActive);
 
     public record CreateStylistRequest(

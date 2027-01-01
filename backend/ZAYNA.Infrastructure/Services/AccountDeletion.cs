@@ -21,6 +21,7 @@ namespace ZAYNA.Infrastructure.Services
         public static async Task AnonymizeCustomerAsync(ApplicationDbContext context, User user, Customer? customer)
         {
             var phone = user.PhoneNumber;
+            var email = user.Email;
 
             await using var transaction = await context.Database.BeginTransactionAsync();
 
@@ -29,6 +30,26 @@ namespace ZAYNA.Infrastructure.Services
             if (!string.IsNullOrWhiteSpace(phone))
             {
                 context.OTPVerifications.RemoveRange(await context.OTPVerifications.Where(o => o.PhoneNumber == phone).ToListAsync());
+            }
+
+            if (!string.IsNullOrWhiteSpace(email))
+                await context.EmailOutbox.Where(m => m.ToEmail == email).ExecuteDeleteAsync();
+
+            // Claims keep their history but lose the personal details; an open claim is withdrawn.
+            foreach (var claim in await context.SalonClaims.Where(c => c.ClaimantUserId == user.Id).ToListAsync())
+            {
+                claim.ClaimantName = string.Empty;
+                claim.ClaimantPhone = string.Empty;
+                claim.Note = null;
+                if (claim.Status != SalonClaimStatus.Pending) continue;
+
+                claim.Status = SalonClaimStatus.Cancelled;
+                claim.DecidedAt = DateTime.UtcNow;
+                context.SalonClaimAudits.Add(new SalonClaimAudit
+                {
+                    ClaimId = claim.Id, ActorUserId = user.Id, Action = "Cancelled",
+                    Details = "Account deleted.", CreatedAt = DateTime.UtcNow
+                });
             }
 
             if (customer != null)

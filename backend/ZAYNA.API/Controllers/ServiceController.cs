@@ -1,4 +1,5 @@
 // ZAYNA.API/Controllers/ServiceController.cs
+using Zayna.API.Filters;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -31,7 +32,7 @@ namespace ZAYNA.API.Controllers
         public async Task<IActionResult> GetSalonServices(Guid salonId)
         {
             var services = await _context.Services
-                .Where(s => s.SalonId == salonId && s.IsActive)
+                .Where(s => s.SalonId == salonId && s.IsActive && s.Salon.IsVerified)
                 .ToListAsync();
 
             return Ok(new { success = true, services });
@@ -41,6 +42,7 @@ namespace ZAYNA.API.Controllers
         /// Add service
         /// </summary>
         [Authorize(Roles = "Salon,Admin")]
+        [LegacyEndpoint]
         [HttpPost]
         public async Task<IActionResult> AddService([FromBody] CreateServiceRequest request)
         {
@@ -71,6 +73,7 @@ namespace ZAYNA.API.Controllers
         /// Update service
         /// </summary>
         [Authorize(Roles = "Salon,Admin")]
+        [LegacyEndpoint]
         [HttpPut("{id}")]
         public async Task<IActionResult> UpdateService(Guid id, [FromBody] UpdateServiceRequest request)
         {
@@ -101,6 +104,7 @@ namespace ZAYNA.API.Controllers
         /// Delete service
         /// </summary>
         [Authorize(Roles = "Salon,Admin")]
+        [LegacyEndpoint]
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteService(Guid id)
         {
@@ -136,12 +140,12 @@ namespace ZAYNA.API.Controllers
         string Category);
 
     public record UpdateServiceRequest(
-        string ServiceName,
-        string ServiceNameAr,
-        string Description,
-        string DescriptionAr,
+        string? ServiceName,
+        string? ServiceNameAr,
+        string? Description,
+        string? DescriptionAr,
         int? DurationMinutes,
         decimal? Price,
-        string Category,
+        string? Category,
         bool? IsActive);
 }

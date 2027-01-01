@@ -1,3 +1,4 @@
+using ZAYNA.Infrastructure.Services;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
@@ -330,31 +331,7 @@ namespace Zayna.Infrastructure.Services
                 UpdatedAt = now
             };
 
-            var branch = new Branch
-            {
-                Salon = salon,
-                BranchName = "Main Branch",
-                BranchNameAr = "الفرع الرئيسي",
-                AddressLine = address,
-                City = city,
-                PhoneNumber = phone,
-                IsActive = true,
-                CreatedAt = now,
-                UpdatedAt = now
-            };
-
-            for (int day = 0; day <= 6; day++)
-            {
-                branch.WorkingHours.Add(new BranchWorkingHours
-                {
-                    DayOfWeek = (System.DayOfWeek)day,
-                    OpenTime = TimeSpan.FromHours(9),
-                    CloseTime = TimeSpan.FromHours(21),
-                    IsClosed = day == 5
-                });
-            }
-
-            salon.Branches.Add(branch);
+            salon.Branches.Add(SalonDefaults.MainBranch(salon, city, address, phone, now));
             return salon;
         }
 
@@ -373,6 +350,10 @@ namespace Zayna.Infrastructure.Services
 
             if (!user.IsActive)
                 throw new AppException("USER_DISABLED", "This account has been disabled.");
+
+            // Admins sign in with Google only (same rule as the email/password path).
+            if (user.Role == UserRole.Admin)
+                throw new AppException("ROLE_NOT_ALLOWED", "This account must sign in with Google.");
 
             if (!user.IsPhoneVerified)
             {
@@ -425,12 +406,6 @@ namespace Zayna.Infrastructure.Services
                 throw new AppException("USER_NOT_FOUND", "User not found");
 
             return CreateJwt(user);
-        }
-
-        public Task<bool> ValidateTokenAsync(string token)
-        {
-            var handler = new JwtSecurityTokenHandler();
-            return Task.FromResult(handler.CanReadToken(token));
         }
 
         private Task<AuthResponseDto> BuildResponseAsync(User user)

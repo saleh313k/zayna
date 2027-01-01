@@ -7,6 +7,7 @@
     <IsTestProject>true</IsTestProject>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="8.0.11" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
     <PackageReference Include="Moq" Version="4.20.72" />
     <PackageReference Include="xunit" Version="2.9.2" />
@@ -18,5 +19,7 @@
   <ItemGroup>
     <ProjectReference Include="..\ZAYNA.Infrastructure\ZAYNA.Infrastructure.csproj" />
     <ProjectReference Include="..\ZAYNA.Core\ZAYNA.Core.csproj" />
+    <!-- The EF migrations live in the API project; the SQL Server integration tests apply them. -->
+    <ProjectReference Include="..\ZAYNA.API\ZAYNA.API.csproj" />
   </ItemGroup>
 </Project>
