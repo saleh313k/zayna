@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Zayna.API.Localization;
 using Zayna.Core.Exceptions;
 
 namespace ZAYNA.API.Middlewares
@@ -27,7 +28,7 @@ namespace ZAYNA.API.Middlewares
                 context.Response.Clear();
                 context.Response.StatusCode = ex.StatusCode;
                 context.Response.ContentType = "application/json";
-                await context.Response.WriteAsJsonAsync(new { success = false, code = ex.Code, message = ex.Message, traceId = context.TraceIdentifier });
+                await context.Response.WriteAsJsonAsync(new { success = false, code = ex.Code, message = ApiMessages.Text(context.Request, ex.Code, ex.Message), traceId = context.TraceIdentifier });
             }
             catch (DbUpdateConcurrencyException)
             {
@@ -35,7 +36,7 @@ namespace ZAYNA.API.Middlewares
                 if (context.Response.HasStarted) throw;
                 context.Response.Clear();
                 context.Response.StatusCode = StatusCodes.Status409Conflict;
-                await context.Response.WriteAsJsonAsync(new { success = false, code = "CONCURRENT_UPDATE", message = "This record was just changed by someone else. Please refresh and try again.", traceId = context.TraceIdentifier });
+                await context.Response.WriteAsJsonAsync(new { success = false, code = "CONCURRENT_UPDATE", message = ApiMessages.Text(context.Request, "CONCURRENT_UPDATE", "This record was just changed by someone else. Please refresh and try again."), traceId = context.TraceIdentifier });
             }
             catch (Exception ex)
             {

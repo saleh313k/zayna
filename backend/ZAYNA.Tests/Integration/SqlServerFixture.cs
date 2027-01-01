@@ -48,6 +48,8 @@ namespace ZAYNA.Tests.Integration
             return database;
         }
 
+        public string ConnectionString => _connectionString;
+
         /// <summary>A separate context = a separate "request".</summary>
         public ApplicationDbContext NewContext() => new(new DbContextOptionsBuilder<ApplicationDbContext>()
             .UseSqlServer(_connectionString, b => b.MigrationsAssembly("ZAYNA.API"))

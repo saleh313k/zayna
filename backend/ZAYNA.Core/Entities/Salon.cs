@@ -29,6 +29,9 @@ namespace ZAYNA.Core.Entities
         public ICollection<Service> Services { get; set; } = new List<Service>();
         public ICollection<Review> Reviews { get; set; } = new List<Review>();
 
+        /// <summary>The directory listing this salon was claimed from, if any.</summary>
+        public Guid? PublicSalonId { get; set; }
+
         public Guid UserId { get; set; }
         public User User { get; set; } = null!;
     }
