@@ -3,14 +3,14 @@
 // ============================================
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { useParams, Link, useNavigate } from 'react-router-dom';
+import { useParams, Link, useNavigate, useLocation, Navigate } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../contexts/AuthContext';
 import ClaimPrompt from '../claim/ClaimPrompt';
 import { useClaimState } from '../claim/useClaimState';
 import { bookingPath, listingCity, listingName } from '../../utils/directory';
-import { toSlug } from '../../utils/slug';
+import { SITE, salonPath, salonIntro, salonTitle, salonDescription, salonSchema, openingSpec } from '../../utils/seo';
 import { salonService } from '../../services/salonService';
 import Layout from '../common/Layout';
 import {
@@ -21,25 +21,8 @@ import {
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-const buildCanonical = (city, slug) =>
-  `${window.location.origin}/salons/${encodeURIComponent(city?.toLowerCase() || 'oman')}/${slug}`;
-
 /** photo field — API returns photoURL or photoUrl */
 const getPhoto = (salon) => salon.photoURL || salon.photoUrl || null;
-
-/**
- * Meta description — built from real data, never fake.
- * Max 155 chars.
- */
-const buildMetaDesc = (salon) => {
-  const parts = [`${salon.name} in ${salon.city || 'Oman'}.`];
-  if (salon.address)  parts.push(`Located at ${salon.address}.`);
-  if (salon.rating)   parts.push(`Rated ${Number(salon.rating).toFixed(1)}/5 by ${salon.reviews || 0} customers.`);
-  if (salon.isActive) parts.push('Book your appointment online.');
-  else                parts.push('Call to book your appointment.');
-  const text = parts.join(' ');
-  return text.length > 155 ? text.slice(0, 152) + '...' : text;
-};
 
 const DAY_ORDER = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
@@ -90,51 +73,12 @@ const buildFAQItems = (salon, t, parsedHours) => {
 
 // ─── JSON-LD builders ─────────────────────────────────────────────────────────
 
-const buildLocalBusinessSchema = (salon, canonical, parsedHours) => ({
-  '@context': 'https://schema.org',
-  '@type'   : 'BeautySalon',
-  '@id'     : canonical,
-  name      : salon.name,
-  url       : canonical,
-  telephone : salon.phone   || undefined,
-  image     : getPhoto(salon) ? [getPhoto(salon)] : undefined,
-  address   : {
-    '@type'         : 'PostalAddress',
-    streetAddress   : salon.address  || undefined,
-    addressLocality : salon.city     || 'Muscat',
-    addressCountry  : 'OM',
-  },
-  geo: salon.lat && salon.lng
-    ? { '@type': 'GeoCoordinates', latitude: salon.lat, longitude: salon.lng }
-    : undefined,
-  aggregateRating: salon.rating != null
-    ? {
-        '@type'     : 'AggregateRating',
-        ratingValue : Number(salon.rating).toFixed(1),
-        reviewCount : salon.reviews ?? 1,
-        bestRating  : 5,
-        worstRating : 1,
-      }
-    : undefined,
-  openingHoursSpecification: parsedHours.length
-    ? parsedHours.map(({ day, hours }) => {
-        const [open, close] = hours.split('–').map((s) => s.trim());
-        return {
-          '@type'   : 'OpeningHoursSpecification',
-          dayOfWeek : `https://schema.org/${day}`,
-          opens     : open  || '00:00',
-          closes    : close || '23:59',
-        };
-      })
-    : undefined,
-});
-
 const buildBreadcrumbSchema = (salon, canonical) => ({
   '@context'      : 'https://schema.org',
   '@type'         : 'BreadcrumbList',
   itemListElement : [
-    { '@type': 'ListItem', position: 1, name: 'Home',     item: window.location.origin },
-    { '@type': 'ListItem', position: 2, name: 'Salons',   item: `${window.location.origin}/salons` },
+    { '@type': 'ListItem', position: 1, name: 'Home',     item: SITE },
+    { '@type': 'ListItem', position: 2, name: 'Salons',   item: `${SITE}/salons` },
     { '@type': 'ListItem', position: 3, name: salon.name, item: canonical },
   ],
 });
@@ -196,6 +140,7 @@ const SalonDetail = () => {
   const { t, i18n }   = useTranslation();
   const { user }      = useAuth();
   const navigate      = useNavigate();
+  const { pathname, search } = useLocation();
 
   // UUID is always the last 5 dash-segments of the slug
   const salonId = slug.split('-').slice(-5).join('-');
@@ -273,6 +218,7 @@ const SalonDetail = () => {
   if (notFound || !salon) {
     return (
       <Layout>
+        <Helmet><meta name="robots" content="noindex" /></Helmet>
         <div className="max-w-xl mx-auto text-center py-24">
           <FiAlertCircle className="w-16 h-16 text-gray-300 mx-auto mb-4" />
           <h1 className="text-2xl font-bold text-primary mb-2">
@@ -289,22 +235,26 @@ const SalonDetail = () => {
     );
   }
 
+  // Outdated URL variants go to the one canonical path.
+  if (salon.id === salonId && decodeURI(pathname) !== salonPath(salon)) {
+    return <Navigate to={salonPath(salon) + search} replace />;
+  }
+
   // ── Derived values ─────────────────────────────────────────────────────
   const photo      = getPhoto(salon);
-  const salonSlug  = toSlug(salon.name);
   const salonCity  = city || salon.city || 'oman';
-  const canonical  = buildCanonical(salonCity, salonSlug);
+  const canonical  = SITE + salonPath(salon);
   const displayName = listingName(salon, i18n.language);
   const displayCity = listingCity(salon, i18n.language) || salonCity;
-  const pageTitle  = t('salon.pageTitle', { name: displayName });
-  const metaDesc   = buildMetaDesc(salon);
+  const pageTitle  = salonTitle(salon, i18n.language);
+  const metaDesc   = salonDescription(salon, i18n.language);
 
   const parsedHours = parseOpeningHours(salon.openingHours);
   const todayName   = new Date().toLocaleDateString('en-US', { weekday: 'long' });
 
   const faqItems = buildFAQItems(salon, t, parsedHours);
 
-  const lbSchema        = buildLocalBusinessSchema(salon, canonical, parsedHours);
+  const lbSchema        = { ...salonSchema(salon), openingHoursSpecification: openingSpec(parsedHours) };
   const breadcrumbSchema = buildBreadcrumbSchema(salon, canonical);
   const faqSchema       = faqItems.length ? buildFAQSchema(faqItems) : null;
 
@@ -329,10 +279,9 @@ const SalonDetail = () => {
         <meta property="og:description"      content={metaDesc} />
         <meta property="og:url"              content={canonical} />
         {photo && <meta property="og:image"  content={photo} />}
-        <meta property="og:locale"           content="en_OM" />
-        <meta property="og:locale:alternate" content="ar_OM" />
+        <meta property="og:locale"           content={i18n.language.startsWith('ar') ? 'ar_OM' : 'en_OM'} />
 
-        <meta name="twitter:card"        content="summary_large_image" />
+        <meta name="twitter:card"        content={photo ? 'summary_large_image' : 'summary'} />
         <meta name="twitter:title"       content={pageTitle} />
         <meta name="twitter:description" content={metaDesc} />
         {photo && <meta name="twitter:image" content={photo} />}
@@ -343,6 +292,8 @@ const SalonDetail = () => {
           <script type="application/ld+json">{JSON.stringify(faqSchema)}</script>
         )}
       </Helmet>
+
+      <p className="max-w-6xl mx-auto mb-4 text-gray-600">{salonIntro(salon, i18n.language)}</p>
 
       <div className="max-w-5xl mx-auto px-4 py-8">
 
@@ -473,7 +424,7 @@ const SalonDetail = () => {
                 ─────────────────────────────────────────────────────────────
                 وقتی API آماده شد، یه fetch به /salons?city=X&limit=4 بزن
                 و اینجا کارت‌های لینک بذار. مثال:
-                <Link to={`/salons/${city}/${toSlug(s.name)}-${s.id}`}>
+                <Link to={salonPath(s)}>
                 ─────────────────────────────────────────────────────────────
             */}
             <section aria-labelledby="nearby-heading">

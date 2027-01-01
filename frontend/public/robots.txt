@@ -1,7 +1,14 @@
-// ============================================
-// public/robots.txt
-// ============================================
 User-agent: *
 Allow: /
+Disallow: /admin
+Disallow: /salon/
+Disallow: /dashboard
+Disallow: /profile
+Disallow: /account
+Disallow: /book$
+Disallow: /book?
+Disallow: /booking/
+Disallow: /claim/
+Disallow: /claims
 
-Sitemap: https://zayna.om/sitemap.xml
+Sitemap: https://zayna.me/sitemap.xml

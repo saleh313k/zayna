@@ -62,7 +62,7 @@ services:
       Smtp__FromEmail: ${SMTP_FROM_EMAIL:-}
       Smtp__FromName: ${SMTP_FROM_NAME:-ZAYNA}
       Cors__AllowedOrigins: https://${DOMAIN:?Set DOMAIN in .env}
-      AllowedHosts: ${DOMAIN};localhost   # localhost is needed for the container health check
+      AllowedHosts: ${DOMAIN};localhost;api   # localhost is needed for the container health check
       Proxy__TrustForwardedHeaders: "true"   # safe here: the API is only reachable through Caddy
       Database__AutoMigrate: "false"   # schema changes are applied deliberately (docs/DEPLOYMENT.md)
       Payments__OnlineEnabled: "false"   # keep off until a payment provider is configured
@@ -76,6 +76,31 @@ services:
       timeout: 5s
       retries: 5
       start_period: 40s
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    logging: *default-logging
+    networks:
+      - internal
+
+  seo:
+    build:
+      context: ./frontend
+      dockerfile: ../deploy/web.Dockerfile
+      args:
+        VITE_API_URL: /api
+        VITE_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:?Set GOOGLE_CLIENT_ID in .env}
+        VITE_EMAILJS_SERVICE_ID: ${EMAILJS_SERVICE_ID:-}
+        VITE_EMAILJS_TEMPLATE_ID: ${EMAILJS_TEMPLATE_ID:-}
+        VITE_EMAILJS_PUBLIC_KEY: ${EMAILJS_PUBLIC_KEY:-}
+        VITE_WHATSAPP_NUMBER: ${WHATSAPP_NUMBER:-}
+      target: seo
+    image: zayna-seo:${APP_VERSION:-local}
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
     security_opt:
       - no-new-privileges:true
     cap_drop:

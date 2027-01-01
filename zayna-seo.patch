@@ -1,0 +1,501 @@
+diff --git a/deploy/Caddyfile b/deploy/Caddyfile
+index a2671ad..328dbb9 100644
+--- a/deploy/Caddyfile
++++ b/deploy/Caddyfile
+@@ -26,6 +26,12 @@
+ 		reverse_proxy api:8080
+ 	}
+ 
++	# Sitemap and salon pages are rendered with live data.
++	@seo path /sitemap.xml /salons/*/*
++	handle @seo {
++		reverse_proxy seo:3000
++	}
++
+ 	# Built assets are content-hashed by Vite, so they can be cached for a year.
+ 	handle /assets/* {
+ 		root * /srv
+diff --git a/deploy/web.Dockerfile b/deploy/web.Dockerfile
+index 7d6172b..7af7e5e 100644
+--- a/deploy/web.Dockerfile
++++ b/deploy/web.Dockerfile
+@@ -22,6 +22,15 @@ ENV VITE_EMAILJS_PUBLIC_KEY=${VITE_EMAILJS_PUBLIC_KEY}
+ ENV VITE_WHATSAPP_NUMBER=${VITE_WHATSAPP_NUMBER}
+ RUN npm run build
+ 
++FROM node:20-alpine AS seo
++WORKDIR /app
++COPY --from=build /app/package.json ./
++COPY --from=build /app/dist/index.html ./dist/
++COPY --from=build /app/server ./server
++COPY --from=build /app/src/utils/seo.js /app/src/utils/slug.js ./src/utils/
++USER node
++CMD ["node", "server/seo-server.js"]
++
+ FROM caddy:2-alpine AS runtime
+ COPY --from=build /app/dist /srv
+ # /etc/caddy/Caddyfile is mounted by docker-compose.prod.yml (deploy/Caddyfile), so it can be edited without a rebuild.
+diff --git a/docker-compose.prod.yml b/docker-compose.prod.yml
+index bf97328..7488ddc 100644
+--- a/docker-compose.prod.yml
++++ b/docker-compose.prod.yml
+@@ -62,7 +62,7 @@ services:
+       Smtp__FromEmail: ${SMTP_FROM_EMAIL:-}
+       Smtp__FromName: ${SMTP_FROM_NAME:-ZAYNA}
+       Cors__AllowedOrigins: https://${DOMAIN:?Set DOMAIN in .env}
+-      AllowedHosts: ${DOMAIN};localhost   # localhost is needed for the container health check
++      AllowedHosts: ${DOMAIN};localhost;api   # localhost is needed for the container health check
+       Proxy__TrustForwardedHeaders: "true"   # safe here: the API is only reachable through Caddy
+       Database__AutoMigrate: "false"   # schema changes are applied deliberately (docs/DEPLOYMENT.md)
+       Payments__OnlineEnabled: "false"   # keep off until a payment provider is configured
+@@ -84,6 +84,31 @@ services:
+     networks:
+       - internal
+ 
++  seo:
++    build:
++      context: ./frontend
++      dockerfile: ../deploy/web.Dockerfile
++      args:
++        VITE_API_URL: /api
++        VITE_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:?Set GOOGLE_CLIENT_ID in .env}
++        VITE_EMAILJS_SERVICE_ID: ${EMAILJS_SERVICE_ID:-}
++        VITE_EMAILJS_TEMPLATE_ID: ${EMAILJS_TEMPLATE_ID:-}
++        VITE_EMAILJS_PUBLIC_KEY: ${EMAILJS_PUBLIC_KEY:-}
++        VITE_WHATSAPP_NUMBER: ${WHATSAPP_NUMBER:-}
++      target: seo
++    image: zayna-seo:${APP_VERSION:-local}
++    restart: unless-stopped
++    depends_on:
++      api:
++        condition: service_healthy
++    security_opt:
++      - no-new-privileges:true
++    cap_drop:
++      - ALL
++    logging: *default-logging
++    networks:
++      - internal
++
+   web:
+     build:
+       context: ./frontend
+diff --git a/frontend/public/robots.txt b/frontend/public/robots.txt
+index 973cba6..3741078 100644
+--- a/frontend/public/robots.txt
++++ b/frontend/public/robots.txt
+@@ -1,7 +1,14 @@
+-// ============================================
+-// public/robots.txt
+-// ============================================
+ User-agent: *
+ Allow: /
++Disallow: /admin
++Disallow: /salon/
++Disallow: /dashboard
++Disallow: /profile
++Disallow: /account
++Disallow: /book$
++Disallow: /book?
++Disallow: /booking/
++Disallow: /claim/
++Disallow: /claims
+ 
+-Sitemap: https://zayna.om/sitemap.xml
+\ No newline at end of file
++Sitemap: https://zayna.me/sitemap.xml
+diff --git a/frontend/server/seo-server.js b/frontend/server/seo-server.js
+new file mode 100644
+index 0000000..9b1a924
+--- /dev/null
++++ b/frontend/server/seo-server.js
+@@ -0,0 +1,72 @@
++// Serves /sitemap.xml and pre-filled HTML for salon pages from the live public API.
++import http from 'node:http';
++import { readFileSync } from 'node:fs';
++import { pathToFileURL } from 'node:url';
++import { SITE, salonPath, salonIntro, salonTitle, salonDescription, salonSchema } from '../src/utils/seo.js';
++
++const esc = (v) => String(v).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
++const valid = (s) => s?.id && (s.name || s.nameAr);
++
++export const sitemap = (salons) => {
++  const paths = ['/', '/salons', '/terms', '/privacy', ...salons.filter(valid).map(salonPath)];
++  const urls = [...new Set(paths)].map((p) => `<url><loc>${esc(SITE + p)}</loc></url>`).join('');
++  return `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls}</urlset>`;
++};
++
++export const renderSalon = (template, s) => {
++  const title = esc(salonTitle(s));
++  const desc = esc(salonDescription(s));
++  const url = esc(SITE + salonPath(s));
++  const meta = (attr, key, value) => `<meta ${attr}="${key}" content="${value}" data-rh="true">`;
++  const head = [
++    meta('name', 'description', desc), `<link rel="canonical" href="${url}" data-rh="true">`,
++    meta('property', 'og:title', title), meta('property', 'og:description', desc), meta('property', 'og:url', url),
++    meta('name', 'twitter:card', 'summary'), meta('name', 'twitter:title', title), meta('name', 'twitter:description', desc),
++    `<script type="application/ld+json" data-rh="true">${JSON.stringify(salonSchema(s)).replace(/</g, '\\u003c')}</script>`,
++  ].join('');
++  const body = `<main><h1>${esc(s.name || s.nameAr)}</h1><p>${esc(salonIntro(s))}</p>`
++    + (s.nameAr ? `<p lang="ar" dir="rtl">${esc(salonIntro(s, 'ar'))}</p>` : '')
++    + '<a href="/salons">All salons</a></main>';
++  // Replacer functions keep "$" in salon data literal.
++  return template
++    .replace(/<title>.*?<\/title>/s, () => `<title>${title}</title>`)
++    .replace('</head>', () => `${head}</head>`)
++    .replace('<div id="root"></div>', () => `<div id="root">${body}</div>`);
++};
++
++export const createServer = ({ template, api }) => http.createServer(async (req, res) => {
++  const send = (status, type, body, headers = {}) => {
++    res.writeHead(status, { 'Content-Type': `${type}; charset=utf-8`, 'Cache-Control': 'no-cache', ...headers });
++    res.end(body);
++  };
++  const shell = (status) => send(status, 'text/html', status === 404
++    ? template.replace('</head>', '<meta name="robots" content="noindex" data-rh="true"></head>')
++    : template);
++  try {
++    const { pathname, search } = new URL(req.url, SITE);
++    if (pathname === '/sitemap.xml') {
++      const r = await fetch(`${api}/publicSalons`, { signal: AbortSignal.timeout(10000) });
++      if (!r.ok) throw new Error(`API ${r.status}`);
++      return send(200, 'application/xml', sitemap(await r.json()));
++    }
++    const id = pathname.match(/^\/salons\/[^/]+\/[^/]*?([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})\/?$/i)?.[1];
++    if (!id) return shell(404);
++    const r = await fetch(`${api}/publicSalons/${id}`, { signal: AbortSignal.timeout(5000) });
++    if (r.status === 404) return shell(404);
++    if (!r.ok) throw new Error(`API ${r.status}`);
++    const salon = await r.json();
++    if (!valid(salon)) return shell(404);
++    if (pathname !== salonPath(salon)) return send(301, 'text/html', '', { Location: salonPath(salon) + search });
++    return send(200, 'text/html', renderSalon(template, salon));
++  } catch (error) {
++    console.error(error.message);
++    return shell(503); // temporary: crawlers retry, visitors still get the app
++  }
++});
++
++if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
++  createServer({
++    template: readFileSync(process.env.TEMPLATE || 'dist/index.html', 'utf8'),
++    api: process.env.API_URL || 'http://api:8080/api',
++  }).listen(3000);
++}
+diff --git a/frontend/src/components/customer/SalonDetail.jsx b/frontend/src/components/customer/SalonDetail.jsx
+index b9a4e36..39eddf2 100644
+--- a/frontend/src/components/customer/SalonDetail.jsx
++++ b/frontend/src/components/customer/SalonDetail.jsx
+@@ -3,14 +3,14 @@
+ // ============================================
+ 
+ import React, { useState, useEffect, useCallback } from 'react';
+-import { useParams, Link, useNavigate } from 'react-router-dom';
++import { useParams, Link, useNavigate, useLocation, Navigate } from 'react-router-dom';
+ import { Helmet } from 'react-helmet-async';
+ import { useTranslation } from 'react-i18next';
+ import { useAuth } from '../../contexts/AuthContext';
+ import ClaimPrompt from '../claim/ClaimPrompt';
+ import { useClaimState } from '../claim/useClaimState';
+ import { bookingPath, listingCity, listingName } from '../../utils/directory';
+-import { toSlug } from '../../utils/slug';
++import { SITE, salonPath, salonIntro, salonTitle, salonDescription, salonSchema, openingSpec } from '../../utils/seo';
+ import { salonService } from '../../services/salonService';
+ import Layout from '../common/Layout';
+ import {
+@@ -21,26 +21,9 @@ import {
+ 
+ // ─── Helpers ──────────────────────────────────────────────────────────────────
+ 
+-const buildCanonical = (city, slug) =>
+-  `${window.location.origin}/salons/${encodeURIComponent(city?.toLowerCase() || 'oman')}/${slug}`;
+-
+ /** photo field — API returns photoURL or photoUrl */
+ const getPhoto = (salon) => salon.photoURL || salon.photoUrl || null;
+ 
+-/**
+- * Meta description — built from real data, never fake.
+- * Max 155 chars.
+- */
+-const buildMetaDesc = (salon) => {
+-  const parts = [`${salon.name} in ${salon.city || 'Oman'}.`];
+-  if (salon.address)  parts.push(`Located at ${salon.address}.`);
+-  if (salon.rating)   parts.push(`Rated ${Number(salon.rating).toFixed(1)}/5 by ${salon.reviews || 0} customers.`);
+-  if (salon.isActive) parts.push('Book your appointment online.');
+-  else                parts.push('Call to book your appointment.');
+-  const text = parts.join(' ');
+-  return text.length > 155 ? text.slice(0, 152) + '...' : text;
+-};
+-
+ const DAY_ORDER = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+ 
+ const parseOpeningHours = (str) => {
+@@ -90,51 +73,12 @@ const buildFAQItems = (salon, t, parsedHours) => {
+ 
+ // ─── JSON-LD builders ─────────────────────────────────────────────────────────
+ 
+-const buildLocalBusinessSchema = (salon, canonical, parsedHours) => ({
+-  '@context': 'https://schema.org',
+-  '@type'   : 'BeautySalon',
+-  '@id'     : canonical,
+-  name      : salon.name,
+-  url       : canonical,
+-  telephone : salon.phone   || undefined,
+-  image     : getPhoto(salon) ? [getPhoto(salon)] : undefined,
+-  address   : {
+-    '@type'         : 'PostalAddress',
+-    streetAddress   : salon.address  || undefined,
+-    addressLocality : salon.city     || 'Muscat',
+-    addressCountry  : 'OM',
+-  },
+-  geo: salon.lat && salon.lng
+-    ? { '@type': 'GeoCoordinates', latitude: salon.lat, longitude: salon.lng }
+-    : undefined,
+-  aggregateRating: salon.rating != null
+-    ? {
+-        '@type'     : 'AggregateRating',
+-        ratingValue : Number(salon.rating).toFixed(1),
+-        reviewCount : salon.reviews ?? 1,
+-        bestRating  : 5,
+-        worstRating : 1,
+-      }
+-    : undefined,
+-  openingHoursSpecification: parsedHours.length
+-    ? parsedHours.map(({ day, hours }) => {
+-        const [open, close] = hours.split('–').map((s) => s.trim());
+-        return {
+-          '@type'   : 'OpeningHoursSpecification',
+-          dayOfWeek : `https://schema.org/${day}`,
+-          opens     : open  || '00:00',
+-          closes    : close || '23:59',
+-        };
+-      })
+-    : undefined,
+-});
+-
+ const buildBreadcrumbSchema = (salon, canonical) => ({
+   '@context'      : 'https://schema.org',
+   '@type'         : 'BreadcrumbList',
+   itemListElement : [
+-    { '@type': 'ListItem', position: 1, name: 'Home',     item: window.location.origin },
+-    { '@type': 'ListItem', position: 2, name: 'Salons',   item: `${window.location.origin}/salons` },
++    { '@type': 'ListItem', position: 1, name: 'Home',     item: SITE },
++    { '@type': 'ListItem', position: 2, name: 'Salons',   item: `${SITE}/salons` },
+     { '@type': 'ListItem', position: 3, name: salon.name, item: canonical },
+   ],
+ });
+@@ -196,6 +140,7 @@ const SalonDetail = () => {
+   const { t, i18n }   = useTranslation();
+   const { user }      = useAuth();
+   const navigate      = useNavigate();
++  const { pathname, search } = useLocation();
+ 
+   // UUID is always the last 5 dash-segments of the slug
+   const salonId = slug.split('-').slice(-5).join('-');
+@@ -273,6 +218,7 @@ const SalonDetail = () => {
+   if (notFound || !salon) {
+     return (
+       <Layout>
++        <Helmet><meta name="robots" content="noindex" /></Helmet>
+         <div className="max-w-xl mx-auto text-center py-24">
+           <FiAlertCircle className="w-16 h-16 text-gray-300 mx-auto mb-4" />
+           <h1 className="text-2xl font-bold text-primary mb-2">
+@@ -289,22 +235,26 @@ const SalonDetail = () => {
+     );
+   }
+ 
++  // Outdated URL variants go to the one canonical path.
++  if (salon.id === salonId && decodeURI(pathname) !== salonPath(salon)) {
++    return <Navigate to={salonPath(salon) + search} replace />;
++  }
++
+   // ── Derived values ─────────────────────────────────────────────────────
+   const photo      = getPhoto(salon);
+-  const salonSlug  = toSlug(salon.name);
+   const salonCity  = city || salon.city || 'oman';
+-  const canonical  = buildCanonical(salonCity, salonSlug);
++  const canonical  = SITE + salonPath(salon);
+   const displayName = listingName(salon, i18n.language);
+   const displayCity = listingCity(salon, i18n.language) || salonCity;
+-  const pageTitle  = t('salon.pageTitle', { name: displayName });
+-  const metaDesc   = buildMetaDesc(salon);
++  const pageTitle  = salonTitle(salon, i18n.language);
++  const metaDesc   = salonDescription(salon, i18n.language);
+ 
+   const parsedHours = parseOpeningHours(salon.openingHours);
+   const todayName   = new Date().toLocaleDateString('en-US', { weekday: 'long' });
+ 
+   const faqItems = buildFAQItems(salon, t, parsedHours);
+ 
+-  const lbSchema        = buildLocalBusinessSchema(salon, canonical, parsedHours);
++  const lbSchema        = { ...salonSchema(salon), openingHoursSpecification: openingSpec(parsedHours) };
+   const breadcrumbSchema = buildBreadcrumbSchema(salon, canonical);
+   const faqSchema       = faqItems.length ? buildFAQSchema(faqItems) : null;
+ 
+@@ -329,10 +279,9 @@ const SalonDetail = () => {
+         <meta property="og:description"      content={metaDesc} />
+         <meta property="og:url"              content={canonical} />
+         {photo && <meta property="og:image"  content={photo} />}
+-        <meta property="og:locale"           content="en_OM" />
+-        <meta property="og:locale:alternate" content="ar_OM" />
++        <meta property="og:locale"           content={i18n.language.startsWith('ar') ? 'ar_OM' : 'en_OM'} />
+ 
+-        <meta name="twitter:card"        content="summary_large_image" />
++        <meta name="twitter:card"        content={photo ? 'summary_large_image' : 'summary'} />
+         <meta name="twitter:title"       content={pageTitle} />
+         <meta name="twitter:description" content={metaDesc} />
+         {photo && <meta name="twitter:image" content={photo} />}
+@@ -344,6 +293,8 @@ const SalonDetail = () => {
+         )}
+       </Helmet>
+ 
++      <p className="max-w-6xl mx-auto mb-4 text-gray-600">{salonIntro(salon, i18n.language)}</p>
++
+       <div className="max-w-5xl mx-auto px-4 py-8">
+ 
+         {/* ── Breadcrumb ──────────────────────────────────────── */}
+@@ -473,7 +424,7 @@ const SalonDetail = () => {
+                 ─────────────────────────────────────────────────────────────
+                 وقتی API آماده شد، یه fetch به /salons?city=X&limit=4 بزن
+                 و اینجا کارت‌های لینک بذار. مثال:
+-                <Link to={`/salons/${city}/${toSlug(s.name)}-${s.id}`}>
++                <Link to={salonPath(s)}>
+                 ─────────────────────────────────────────────────────────────
+             */}
+             <section aria-labelledby="nearby-heading">
+diff --git a/frontend/src/components/customer/SalonList.jsx b/frontend/src/components/customer/SalonList.jsx
+index 940c751..d2eafdb 100644
+--- a/frontend/src/components/customer/SalonList.jsx
++++ b/frontend/src/components/customer/SalonList.jsx
+@@ -2,6 +2,7 @@
+ // ============================================
+ // src/components/customer/SalonList.jsx
+ // ============================================
++import { salonPath } from '../../utils/seo';
+ import React, { useState, useEffect } from 'react';
+ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+ import { useTranslation } from 'react-i18next';
+@@ -12,7 +13,6 @@ import Layout from '../common/Layout';
+ import { FiMapPin, FiPhone, FiStar } from 'react-icons/fi';
+ import { useAuth } from '../../contexts/AuthContext';
+ import { bookingPath, listingCity, listingName } from '../../utils/directory';
+-import { toSlug } from '../../utils/slug';
+ 
+ 
+ const SalonList = () => {
+@@ -204,7 +204,7 @@ const SalonList = () => {
+                 </div>
+ 
+                 {/* Name */}
+-                <Link to={`/salons/${toSlug(salon.city || 'muscat')}/${toSlug(salon.name)}-${salon.id}`}>
++                <Link to={salonPath(salon)}>
+                   <h3 className="text-xl font-semibold text-primary group-hover:text-accent transition-colors mb-2">
+                     {listingName(salon, i18n.language)}
+                   </h3>
+diff --git a/frontend/src/utils/seo.js b/frontend/src/utils/seo.js
+new file mode 100644
+index 0000000..dea2894
+--- /dev/null
++++ b/frontend/src/utils/seo.js
+@@ -0,0 +1,60 @@
++// Shared by the React page and server/seo-server.js, so both emit the same URLs and text.
++import { toSlug } from './slug.js';
++
++export const SITE = 'https://zayna.me';
++
++export const salonPath = (s) =>
++  `/salons/${toSlug(s.city || '') || 'oman'}/${toSlug(s.name || '') || 'salon'}-${s.id}`;
++
++const pick = (s, ar, key) => (ar ? s[`${key}Ar`] || s[key] : s[key] || s[`${key}Ar`]) || '';
++
++// Only stored facts: no ratings, prices or quality claims.
++export const salonIntro = (s, lang = 'en') => {
++  const ar = lang.startsWith('ar');
++  const name = pick(s, ar, 'name');
++  const city = pick(s, ar, 'city') || (ar ? 'عُمان' : 'Oman');
++  const parts = [ar ? `${name} مدرج في دليل زينة للصالونات في ${city}.` : `${name} is listed in the ZAYNA salon directory for ${city}.`];
++  if (s.address) parts.push(ar ? `العنوان: ${s.address}.` : `Address: ${s.address}.`);
++  if (s.isActive) parts.push(ar ? 'الحجز عبر الإنترنت متاح.' : 'Online booking is available.');
++  else parts.push(ar ? 'الحجز عبر زينة غير متاح حالياً، يرجى التأكد من الصالون مباشرة.' : 'Booking through ZAYNA is not available yet, so confirm details with the salon.');
++  return parts.join(' ');
++};
++
++export const salonTitle = (s, lang = 'en') => {
++  const ar = lang.startsWith('ar');
++  const city = pick(s, ar, 'city') || (ar ? 'عُمان' : 'Oman');
++  return `${pick(s, ar, 'name')} – ${city} | ${ar ? 'زينة' : 'ZAYNA'}`;
++};
++
++export const salonDescription = (s, lang) => {
++  const text = salonIntro(s, lang);
++  return text.length > 155 ? `${text.slice(0, 154)}…` : text;
++};
++
++const to24h = (v = '') => {
++  const m = v.trim().match(/^(\d{1,2}):(\d{2})\s*([AP]M)?$/i);
++  if (!m) return null;
++  const h = m[3] ? (Number(m[1]) % 12) + (m[3].toUpperCase() === 'PM' ? 12 : 0) : Number(m[1]);
++  return `${String(h).padStart(2, '0')}:${m[2]}`;
++};
++
++// Unparseable hours (for example "Closed") are left out, never guessed.
++export const openingSpec = (parsed) => {
++  const spec = parsed.flatMap(({ day, hours }) => {
++    const [opens, closes] = hours.split('–').map(to24h);
++    return opens && closes ? [{ '@type': 'OpeningHoursSpecification', dayOfWeek: `https://schema.org/${day}`, opens, closes }] : [];
++  });
++  return spec.length ? spec : undefined;
++};
++
++// No phone (shown to signed-in visitors only) and no AggregateRating (rating source unverified).
++export const salonSchema = (s) => ({
++  '@context': 'https://schema.org',
++  '@type': 'BeautySalon',
++  '@id': SITE + salonPath(s),
++  url: SITE + salonPath(s),
++  name: s.name || s.nameAr,
++  image: s.photoURL || s.photoUrl || undefined,
++  address: { '@type': 'PostalAddress', streetAddress: s.address || undefined, addressLocality: s.city || undefined, addressCountry: 'OM' },
++  geo: s.lat != null && s.lng != null ? { '@type': 'GeoCoordinates', latitude: s.lat, longitude: s.lng } : undefined,
++});
+diff --git a/frontend/tests/seo.test.js b/frontend/tests/seo.test.js
+new file mode 100644
+index 0000000..06bcefc
+--- /dev/null
++++ b/frontend/tests/seo.test.js
+@@ -0,0 +1,35 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import { salonPath, salonTitle, salonDescription, salonSchema, openingSpec } from '../src/utils/seo.js';
++import { sitemap, renderSalon } from '../server/seo-server.js';
++
++const a = { id: '11111111-1111-1111-1111-111111111111', name: 'Rose Salon', nameAr: 'صالون الورد', city: 'Muscat', address: 'Al Khuwair', phone: '+96890000000', rating: 4.8 };
++const b = { id: '22222222-2222-2222-2222-222222222222', name: 'Pearl', city: 'Sohar' };
++
++test('URLs, titles and descriptions are unique and not empty', () => {
++  for (const fn of [salonPath, salonTitle, salonDescription]) {
++    const values = [a, b].map((s) => fn(s));
++    assert.equal(new Set(values).size, 2);
++    assert.ok(values.every(Boolean));
++  }
++  assert.equal(salonPath({ id: a.id, name: 'صالون' }), `/salons/oman/salon-${a.id}`);
++});
++
++test('sitemap holds public pages only', () => {
++  const xml = sitemap([a, b, { id: 'x' }]);
++  assert.equal(xml.match(/<loc>/g).length, 6);
++  assert.doesNotMatch(xml, /admin|login|dashboard|lastmod/);
++});
++
++test('schema and HTML do not publish ratings or phone numbers', () => {
++  const json = JSON.stringify(salonSchema(a));
++  const html = renderSalon('<head><title>x</title></head><div id="root"></div>', a);
++  assert.doesNotMatch(json + html, /aggregateRating|96890000000/);
++  assert.match(html, /lang="ar" dir="rtl"/);
++  assert.match(html, /rel="canonical" href="https:\/\/zayna\.me\/salons\/muscat\/rose-salon-/);
++});
++
++test('opening hours are converted or omitted', () => {
++  assert.equal(openingSpec([{ day: 'Monday', hours: '9:00 AM–10:00 PM' }])[0].closes, '22:00');
++  assert.equal(openingSpec([{ day: 'Friday', hours: 'Closed' }]), undefined);
++});

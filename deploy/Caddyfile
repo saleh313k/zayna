@@ -26,6 +26,12 @@
 		reverse_proxy api:8080
 	}
 
+	# Sitemap and salon pages are rendered with live data.
+	@seo path /sitemap.xml /salons/*/*
+	handle @seo {
+		reverse_proxy seo:3000
+	}
+
 	# Built assets are content-hashed by Vite, so they can be cached for a year.
 	handle /assets/* {
 		root * /srv

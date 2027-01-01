@@ -1,0 +1,72 @@
+// Serves /sitemap.xml and pre-filled HTML for salon pages from the live public API.
+import http from 'node:http';
+import { readFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+import { SITE, salonPath, salonIntro, salonTitle, salonDescription, salonSchema } from '../src/utils/seo.js';
+
+const esc = (v) => String(v).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const valid = (s) => s?.id && (s.name || s.nameAr);
+
+export const sitemap = (salons) => {
+  const paths = ['/', '/salons', '/terms', '/privacy', ...salons.filter(valid).map(salonPath)];
+  const urls = [...new Set(paths)].map((p) => `<url><loc>${esc(SITE + p)}</loc></url>`).join('');
+  return `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls}</urlset>`;
+};
+
+export const renderSalon = (template, s) => {
+  const title = esc(salonTitle(s));
+  const desc = esc(salonDescription(s));
+  const url = esc(SITE + salonPath(s));
+  const meta = (attr, key, value) => `<meta ${attr}="${key}" content="${value}" data-rh="true">`;
+  const head = [
+    meta('name', 'description', desc), `<link rel="canonical" href="${url}" data-rh="true">`,
+    meta('property', 'og:title', title), meta('property', 'og:description', desc), meta('property', 'og:url', url),
+    meta('name', 'twitter:card', 'summary'), meta('name', 'twitter:title', title), meta('name', 'twitter:description', desc),
+    `<script type="application/ld+json" data-rh="true">${JSON.stringify(salonSchema(s)).replace(/</g, '\\u003c')}</script>`,
+  ].join('');
+  const body = `<main><h1>${esc(s.name || s.nameAr)}</h1><p>${esc(salonIntro(s))}</p>`
+    + (s.nameAr ? `<p lang="ar" dir="rtl">${esc(salonIntro(s, 'ar'))}</p>` : '')
+    + '<a href="/salons">All salons</a></main>';
+  // Replacer functions keep "$" in salon data literal.
+  return template
+    .replace(/<title>.*?<\/title>/s, () => `<title>${title}</title>`)
+    .replace('</head>', () => `${head}</head>`)
+    .replace('<div id="root"></div>', () => `<div id="root">${body}</div>`);
+};
+
+export const createServer = ({ template, api }) => http.createServer(async (req, res) => {
+  const send = (status, type, body, headers = {}) => {
+    res.writeHead(status, { 'Content-Type': `${type}; charset=utf-8`, 'Cache-Control': 'no-cache', ...headers });
+    res.end(body);
+  };
+  const shell = (status) => send(status, 'text/html', status === 404
+    ? template.replace('</head>', '<meta name="robots" content="noindex" data-rh="true"></head>')
+    : template);
+  try {
+    const { pathname, search } = new URL(req.url, SITE);
+    if (pathname === '/sitemap.xml') {
+      const r = await fetch(`${api}/publicSalons`, { signal: AbortSignal.timeout(10000) });
+      if (!r.ok) throw new Error(`API ${r.status}`);
+      return send(200, 'application/xml', sitemap(await r.json()));
+    }
+    const id = pathname.match(/^\/salons\/[^/]+\/[^/]*?([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})\/?$/i)?.[1];
+    if (!id) return shell(404);
+    const r = await fetch(`${api}/publicSalons/${id}`, { signal: AbortSignal.timeout(5000) });
+    if (r.status === 404) return shell(404);
+    if (!r.ok) throw new Error(`API ${r.status}`);
+    const salon = await r.json();
+    if (!valid(salon)) return shell(404);
+    if (pathname !== salonPath(salon)) return send(301, 'text/html', '', { Location: salonPath(salon) + search });
+    return send(200, 'text/html', renderSalon(template, salon));
+  } catch (error) {
+    console.error(error.message);
+    return shell(503); // temporary: crawlers retry, visitors still get the app
+  }
+});
+
+if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
+  createServer({
+    template: readFileSync(process.env.TEMPLATE || 'dist/index.html', 'utf8'),
+    api: process.env.API_URL || 'http://api:8080/api',
+  }).listen(3000);
+}

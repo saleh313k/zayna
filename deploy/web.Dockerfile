@@ -22,6 +22,15 @@ ENV VITE_EMAILJS_PUBLIC_KEY=${VITE_EMAILJS_PUBLIC_KEY}
 ENV VITE_WHATSAPP_NUMBER=${VITE_WHATSAPP_NUMBER}
 RUN npm run build
 
+FROM node:20-alpine AS seo
+WORKDIR /app
+COPY --from=build /app/package.json ./
+COPY --from=build /app/dist/index.html ./dist/
+COPY --from=build /app/server ./server
+COPY --from=build /app/src/utils/seo.js /app/src/utils/slug.js ./src/utils/
+USER node
+CMD ["node", "server/seo-server.js"]
+
 FROM caddy:2-alpine AS runtime
 COPY --from=build /app/dist /srv
 # /etc/caddy/Caddyfile is mounted by docker-compose.prod.yml (deploy/Caddyfile), so it can be edited without a rebuild.

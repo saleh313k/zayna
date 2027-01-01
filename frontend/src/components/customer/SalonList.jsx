@@ -2,6 +2,7 @@
 // ============================================
 // src/components/customer/SalonList.jsx
 // ============================================
+import { salonPath } from '../../utils/seo';
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -12,7 +13,6 @@ import Layout from '../common/Layout';
 import { FiMapPin, FiPhone, FiStar } from 'react-icons/fi';
 import { useAuth } from '../../contexts/AuthContext';
 import { bookingPath, listingCity, listingName } from '../../utils/directory';
-import { toSlug } from '../../utils/slug';
 
 
 const SalonList = () => {
@@ -204,7 +204,7 @@ const SalonList = () => {
                 </div>
 
                 {/* Name */}
-                <Link to={`/salons/${toSlug(salon.city || 'muscat')}/${toSlug(salon.name)}-${salon.id}`}>
+                <Link to={salonPath(salon)}>
                   <h3 className="text-xl font-semibold text-primary group-hover:text-accent transition-colors mb-2">
                     {listingName(salon, i18n.language)}
                   </h3>
