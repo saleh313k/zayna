@@ -19,9 +19,9 @@ namespace ZAYNA.API.Controllers
         /// گرفتن همه سالن‌ها
         /// </summary>
         [HttpGet]
-        public async Task<ActionResult<List<PublicSalonDto>>> GetAll()
+        public async Task<ActionResult<List<PublicSalonDto>>> GetAll([FromQuery] string? city = null)
         {
-            var result = await _service.GetAllAsync();
+            var result = await _service.GetAllAsync(city);
             return Ok(result);
         }
 

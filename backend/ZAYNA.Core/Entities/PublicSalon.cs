@@ -7,6 +7,9 @@
         public string? PlaceId { get; set; }
 
         public string? Name { get; set; }
+        public string? NameAr { get; set; }
+        public string? City { get; set; }
+        public string? CityAr { get; set; }
         public string? Address { get; set; }
 
         public string? Phone { get; set; }

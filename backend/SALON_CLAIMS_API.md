@@ -39,7 +39,9 @@ city, note, status, verificationStatus, verificationMethod, decisionReason, salo
 `status`: `Pending | Approved | Rejected | Cancelled | Expired`.
 
 Admin errors: `CODE_INVALID` 400, `NOTE_REQUIRED` 400, `REASON_REQUIRED` 400, `CLAIM_NOT_FOUND` 404,
-`CLAIM_NOT_PENDING`, `CLAIM_NOT_VERIFIED`, `CODE_ATTEMPTS_EXCEEDED` (after 5), `CLAIM_CONFLICT`, `SALON_EXISTS` (409).
+`CLAIM_NOT_PENDING` (closed or expired), `CLAIM_NOT_VERIFIED`, `CLAIM_ALREADY_VERIFIED`, `LISTING_HAS_NO_PHONE`
+(use `Documents` or `InPerson`), `CODE_ATTEMPTS_EXCEEDED` (after 5), `CLAIM_CONFLICT`, `SALON_EXISTS`,
+`CONCURRENT_UPDATE` (409).
 
 Phone verification: call the **listing's published number**, not the claimant's, and ask for the code.
 
@@ -54,3 +56,34 @@ Phone verification: call the **listing's published number**, not the claimant's,
 3. After approval the old token returns 401: send the user to sign in again; they then have role `Salon` (1).
 4. Send `Accept-Language` from the UI language.
 5. Add an admin review screen for the endpoints above (list, detail, verify, approve, reject).
+
+## Directory fields (additive)
+`GET /api/publicsalons[?city=]` and `GET /api/publicsalons/{id}` also return:
+
+| Field | Meaning |
+|---|---|
+| `nameAr`, `city`, `cityAr` | Stored on the listing; `nameAr` and `city` fall back to the claimed salon. May be null |
+| `isClaimed` | The listing has an owner. **Hide every claim button when true**, even if `isActive` is false |
+| `isActive` | Claimed, approved and bookable now (an active stylist with an active service) |
+| `salonId` | The bookable salon for `/book?salonId=`; null unless `isActive` |
+
+Existing fields are unchanged. The photo field is still spelled `photoURL`.
+`?city=` matches `city`/`cityAr`, or the address for listings with no stored city.
+
+## Moving the current frontend (`d0a7ab7`) to this API
+This document is the source of truth. The calls in `claimService.js` do not exist and answer 404.
+
+| Frontend today | Use instead |
+|---|---|
+| `GET /api/salon-claims/mine` | `GET /api/claims/mine` |
+| `POST /api/salon-claims {publicSalonId, contactName, contactPhone, position, commercialRegistration, note}` | `POST /api/publicsalons/{publicSalonId}/claims {name, phone, businessName, city?, note?}`; put position and registration number in `note` |
+| response `{claim}` | `{claimId, status, verificationCode, expiresAt}`: **show the code** |
+| `GET /api/admin/salon-claims?status=pending` | `GET /api/admin/claims?status=Pending` |
+| approve | `.../verify` first, then `.../approve` |
+| `POST /api/admin/salon-claims/{id}/reject` | `POST /api/admin/claims/{id}/reject` |
+| `contactName`, `contactPhone`, `listedPhone`, `salonName`, `rejectionReason`, `reviewedAt` | `claimantName`, `claimantPhone`, `listingPhone`, `listingName`, `decisionReason`, `decidedAt` |
+| `CLAIM_EXISTS`, `SALON_ALREADY_CLAIMED`, `SALON_NOT_FOUND` | `YOU_HAVE_ACTIVE_CLAIM` / `CLAIM_ALREADY_ACTIVE`, `LISTING_ALREADY_CLAIMED`, `LISTING_NOT_FOUND` |
+
+`claimantEmail` is not returned. `SalonShowcase.jsx` and `SalonList.jsx` show the claim link whenever `!isActive`;
+they must also require `!isClaimed`.
+

@@ -22,6 +22,8 @@ namespace Zayna.API.Localization
             ["CLAIM_NOT_PENDING"] = "تم إغلاق هذا الطلب مسبقاً.",
             ["CLAIM_NOT_VERIFIED"] = "يجب التحقق من مقدم الطلب قبل الموافقة.",
             ["CLAIM_CONFLICT"] = "لهذا الصالون أو الحساب صالون مسجل بالفعل.",
+            ["CLAIM_ALREADY_VERIFIED"] = "تم التحقق من هذا الطلب مسبقاً.",
+            ["LISTING_HAS_NO_PHONE"] = "لا يوجد رقم منشور لهذا الصالون. تحقق بالمستندات أو بزيارة الصالون.",
             ["CODE_INVALID"] = "رمز التحقق غير صحيح.",
             ["CODE_ATTEMPTS_EXCEEDED"] = "محاولات خاطئة كثيرة. تحقق بالمستندات أو بزيارة الصالون.",
             ["NOTE_REQUIRED"] = "اكتب ما الذي تحققت منه.",

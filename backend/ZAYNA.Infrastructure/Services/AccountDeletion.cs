@@ -41,7 +41,15 @@ namespace ZAYNA.Infrastructure.Services
                 claim.ClaimantName = string.Empty;
                 claim.ClaimantPhone = string.Empty;
                 claim.Note = null;
-                if (claim.Status == SalonClaimStatus.Pending) claim.Status = SalonClaimStatus.Cancelled;
+                if (claim.Status != SalonClaimStatus.Pending) continue;
+
+                claim.Status = SalonClaimStatus.Cancelled;
+                claim.DecidedAt = DateTime.UtcNow;
+                context.SalonClaimAudits.Add(new SalonClaimAudit
+                {
+                    ClaimId = claim.Id, ActorUserId = user.Id, Action = "Cancelled",
+                    Details = "Account deleted.", CreatedAt = DateTime.UtcNow
+                });
             }
 
             if (customer != null)

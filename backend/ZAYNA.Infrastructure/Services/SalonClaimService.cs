@@ -178,8 +178,17 @@ namespace ZAYNA.Infrastructure.Services
             EnsurePending(claim);
             note = Optional(note, 500);
 
+            if (claim.VerificationMethod != ClaimVerificationMethod.None)
+                throw new AppException("CLAIM_ALREADY_VERIFIED", "This claim has already been verified.", 409);
+
             if (method == ClaimVerificationMethod.BusinessPhoneCall)
             {
+                // The call only proves something if it goes to a number the claimant did not give us.
+                if (!await _context.PublicSalons.AnyAsync(
+                        p => p.Id == claim.PublicSalonId && p.Phone != null && p.Phone != ""))
+                    throw new AppException("LISTING_HAS_NO_PHONE",
+                        "This listing has no published number. Verify with documents or in person.", 409);
+
                 if (claim.VerificationAttempts >= MaxCodeAttempts)
                     throw new AppException("CODE_ATTEMPTS_EXCEEDED",
                         "Too many wrong codes. Verify with documents or in person instead.", 409);
@@ -239,13 +248,14 @@ namespace ZAYNA.Infrastructure.Services
                 UserId = user.Id,
                 PublicSalonId = listing.Id,
                 SalonName = Truncate(listing.Name, 200) ?? claim.BusinessName,
+                SalonNameAr = Truncate(listing.NameAr, 200),
                 ContactPhone = phone,
                 ContactEmail = user.Email,
                 IsVerified = true, // the admin has just checked this owner
                 CreatedAt = now,
                 UpdatedAt = now
             };
-            var branch = SalonDefaults.MainBranch(salon, claim.City, Truncate(listing.Address, 200), phone, now);
+            var branch = SalonDefaults.MainBranch(salon, claim.City ?? Truncate(listing.City, 100), Truncate(listing.Address, 200), phone, now);
             branch.Latitude = listing.Lat;
             branch.Longitude = listing.Lng;
             salon.Branches.Add(branch);
@@ -381,7 +391,8 @@ namespace ZAYNA.Infrastructure.Services
 
         private static void EnsurePending(SalonClaim claim)
         {
-            if (claim.Status != SalonClaimStatus.Pending)
+            // The date is checked here too: closing expired claims works in batches.
+            if (claim.Status != SalonClaimStatus.Pending || claim.ExpiresAt <= DateTime.UtcNow)
                 throw new AppException("CLAIM_NOT_PENDING", "This claim has already been closed.", 409);
         }
 
