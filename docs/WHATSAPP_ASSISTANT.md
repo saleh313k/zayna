@@ -3,12 +3,14 @@
 ## Status: not yet production ready
 | Check | Result |
 |---|---|
-| Frontend `npm test` (including API contract and EN/AR key tests), `lint`, `build` | passed |
-| `CommittedSecretsTests` | 3/3 passed |
-| WhatsApp test files against **in-memory stand-ins** for EF Core, SqlClient and the SQL fixture | 39/39 passed. Not evidence about SQL Server, EF mapping or locking |
-| Migration columns against entities (static script) | matched |
-| `dotnet build`, `dotnet test`, `dotnet ef`, Docker | **not run**: NuGet unreachable where this was written |
-| `WhatsAppMigrationTests`, real SQL Server, real Meta, real AI model, browser rendering | **never run** |
+| CI run 12 (commit `b1a8621`) | backend build **failed** (missing `using` in two Designer files; fixed since); frontend job passed |
+| WhatsApp code, all migrations and test sources compiled against **EF Core 8.0.11 built from source**, type-only `SqlClient` | succeeded. Not the NuGet packages; `Program.cs` and unrelated services not included |
+| Real EF model differ (pending model changes) | 0, also with `agent/backend` (`6ed355e`) merged in a throwaway tree |
+| Generated SQL Server migration script | only creates the WhatsApp objects; rollback drops only those |
+| WhatsApp tests needing no database (incl. committed-secrets) | passed |
+| Booking-flow tests on real EF **in-memory** provider, SQL lock disabled, AI and Meta faked | passed |
+| Dashboard production build in Chromium, **mocked API**, EN/AR, desktop and phone | no page errors; one phone overflow found and fixed |
+| `dotnet test` on SQL Server (incl. migration test and double-booking), Docker, real Meta, real AI | **not run** |
 
 ## First: get real build and test results
 Push the branch. CI (now also on `feature/**`) builds with real packages, runs every test against a temporary SQL
@@ -20,7 +22,15 @@ dotnet test backend/ZAYNA.sln
 Booking-flow, webhook, takeover and migration tests are in `ZAYNA.Tests/WhatsApp*Tests.cs` and share the
 `TestDatabase` fixture. The AI model and Meta are scripted there; only the end-to-end plan below covers them.
 
+## Who the assistant answers
+Only a salon that is **verified** and whose owner account is **active**. Otherwise messages are stored for the inbox
+and nothing is sent automatically; connecting and enabling are refused for unverified salons. Management endpoints
+require the `Salon` (owner) role: stylist accounts have no access. ZAYNA has no subscription or plan concept yet, so
+none is enforced.
+
 ## Operations
+- **Configuration check:** a half-configured server logs `WhatsApp configuration: ...` errors at startup, naming
+  each missing or invalid setting (never its value). The site still starts.
 - **Health:** `/health/whatsapp` is unhealthy if message processing has not cycled for 10 minutes. Point an uptime
   monitor at it. It is deliberately not part of `/health/ready`.
 - **Logs:** the platform's JSON console logs. Alert on errors containing `WhatsApp`, `Webhook storage failed`,
@@ -74,7 +84,8 @@ Confirm each step in Meta's current documentation; the requirements change.
       provider must not train on WhatsApp data
 
 ## End-to-end tests with real credentials
-Use a test salon and record the result of each.
+**None of these has been run.** Automated tests cover the server side of 3, 5-10, 14 with fakes. Use a verified test
+salon and record the result of each.
 
 | # | Action | Expected |
 |---|---|---|
@@ -134,6 +145,11 @@ Uses the platform's `IBookingService` (including `RescheduleBookingAsync` with `
 model call, service and health registration in `Program.cs`, one route, one sidebar item, the notification bell
 target, a `whatsapp` block in `en.json`/`ar.json`, the model snapshot, and `feature/**` in `ci.yml`.
 WhatsApp customers are `User` rows with role Customer and no email or phone, so they appear in admin user lists.
+
+## Merging with the agent branches
+`agent/backend` (salon claims, unmerged) merges without conflicts and keeps the model in sync. `agent/frontend`
+conflicts in `NotificationBell.jsx`, `Sidebar.jsx`, `en.json`, `ar.json`: keep both sides (our WhatsApp sidebar item,
+the `whatsapp` translation block, and the bell target for booking-less salon notifications).
 
 ## Known limits
 - One API instance only (same as the reminder scheduler; the locks are in-process).

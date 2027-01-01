@@ -36,7 +36,7 @@ export default function Inbox() {
   const open = data?.conversations.find((c) => c.id === selected?.id) || selected;
 
   return (
-    <div className="grid md:grid-cols-[20rem,1fr] gap-4">
+    <div className="grid grid-cols-1 md:grid-cols-[20rem,minmax(0,1fr)] gap-4">
       <aside className={`card !p-0 overflow-hidden ${selected ? 'hidden md:block' : ''}`}>
         <div className="flex gap-2 p-3 border-b">
           {[false, true].map((w) => (
@@ -111,7 +111,7 @@ function Thread({ conversation, onBack, onChanged }) {
   };
 
   return (
-    <section className="card !p-0 flex flex-col h-[70vh]">
+    <section className="card !p-0 flex flex-col h-[70vh] min-w-0">
       <header className="flex flex-wrap items-center gap-3 p-3 border-b">
         <button type="button" onClick={onBack} className="md:hidden text-primary">{t('whatsapp.back')}</button>
         <h2 className="font-semibold flex-1 truncate" dir="auto">{conversation.contactName || t('whatsapp.unknown')}</h2>
