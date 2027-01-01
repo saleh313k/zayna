@@ -1149,3 +1149,7 @@ html:has(.zy-page) { scroll-behavior: smooth; }
       
 [dir="rtl"] .zy-page { font-family: 'Tajawal', "Segoe UI", sans-serif; }
 [dir="rtl"] .zy-display { font-family: 'Markazi Text', serif; }
+
+.zy-plans { display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.zy-compare { width: 100%; min-width: 480px; border-collapse: collapse; margin-top: 32px; }
+.zy-compare th, .zy-compare td { padding: 10px; border-bottom: 1px solid rgba(128,128,128,.25); text-align: start; }

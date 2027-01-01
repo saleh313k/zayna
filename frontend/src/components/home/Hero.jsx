@@ -94,21 +94,20 @@ export default function Hero() {
                     <span>{t("home.preview.date")}</span>
                   </div>
 
+                  <p role="note">{t("home.preview.demo")}</p>
+
                   <div className="zy-kpis">
                     <div className="zy-kpi">
                       <small>{t("home.preview.bookings")}</small>
                       <strong>42</strong>
-                      <em>+18.4%</em>
                     </div>
                     <div className="zy-kpi">
                       <small>{t("home.preview.clients")}</small>
                       <strong>128</strong>
-                      <em>+9.2%</em>
                     </div>
                     <div className="zy-kpi">
                       <small>{t("home.preview.revenue")}</small>
                       <strong>1.84K</strong>
-                      <em>+12.8%</em>
                     </div>
                   </div>
 

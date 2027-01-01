@@ -1,96 +1,55 @@
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { FiArrowRight, FiCheck } from 'react-icons/fi';
-import { Reveal, Eyebrow } from './ui';
+import { FEATURES, PLANS } from '../../constants/plans';
 
 export default function Pricing() {
   const { t } = useTranslation();
-  const pricingOwnerCard = t('home.pricingOwnerCard', { returnObjects: true });
-  const pricingCustomerCard = t('home.pricingCustomerCard', { returnObjects: true });
+  const p = (key, options) => t(`home.plans.${key}`, options);
+  const feature = (f) => `${p(`features.${f.id}`)}${f.available ? '' : ` (${p('soon')})`}`;
 
   return (
     <section id="pricing" className="zy-section">
       <div className="zy-container">
-        <Reveal>
-          <div className="zy-section-head">
-            <Eyebrow>{t("home.pricingEyebrow")}</Eyebrow>
-            <h2 className="zy-display zy-section-title">
-              {t("home.pricingTitle")}
-            </h2>
-          </div>
-        </Reveal>
-
-        <div className="zy-pricing">
-          <Reveal>
-            <PriceCard
-              label={pricingCustomerCard?.[0]}
-              price={pricingCustomerCard?.[1]}
-              body={pricingCustomerCard?.[2]}
-              dark={false}
-              features={[
-                t("home.pricingCustomerFeature1", "Find salons"),
-                t("home.pricingCustomerFeature2", "Book appointments"),
-                t("home.pricingCustomerFeature3", "Manage your bookings"),
-              ]}
-            />
-          </Reveal>
-
-          <Reveal delay={100}>
-            <PriceCard
-              label={pricingOwnerCard?.[0]}
-              price={pricingOwnerCard?.[1]}
-              body={pricingOwnerCard?.[2]}
-              dark
-              features={[
-                t("home.pricingOwnerFeature1", "Unlimited bookings"),
-                t("home.pricingOwnerFeature2", "Unlimited staff"),
-                t("home.pricingOwnerFeature3", "All branches included"),
-              ]}
-              footer={
-                <Link to="/register" state={{ role: "salon" }}
-                  className="zy-btn"
-                  style={{
-                    marginTop: 22,
-                    padding: "13px 24px",
-                    background: "var(--zy-copper)",
-                    color: "#fff",
-                  }}
-                >
-                  {t("home.pricingCtaOwner")}
-                  <FiArrowRight size={13} />
-                </Link>
-              }
-            />
-          </Reveal>
+        <div className="zy-section-head">
+          <h2 className="zy-display zy-section-title">{p('title')}</h2>
+          <p>{p('note')}</p>
         </div>
 
-        <Reveal delay={150}>
-          <p className="zy-trial">{t("home.pricingTrialNote")}</p>
-        </Reveal>
-      </div>
-    </section>
-  );
-}
-
-function PriceCard({ label, price, body, dark = false, features = [], footer }) {
-  return (
-    <div className={`zy-price-card ${dark ? "dark" : "light"}`}>
-      <div className="zy-price-label">{label}</div>
-      <div className="zy-display zy-price">{price}</div>
-      <p>{body}</p>
-
-      {features.length > 0 && (
-        <div className="zy-price-list">
-          {features.map((feature) => (
-            <div key={feature}>
-              <FiCheck size={13} />
-              <span>{feature}</span>
-            </div>
+        <div className="zy-plans">
+          {PLANS.map((plan, i) => (
+            <article key={plan.id} className={`zy-price-card ${plan.recommended ? 'dark' : 'light'}`}>
+              <h3 className="zy-price-label">{p(`${plan.id}.name`)}{plan.recommended && ` · ${p('recommended')}`}</h3>
+              <div className="zy-display zy-price">{p('price', { n: plan.price })}</div>
+              <p>{p(`${plan.id}.for`)}</p>
+              <ul className="zy-price-list">
+                {FEATURES.filter((f) => f.from === i).map((f) => <li key={f.id}>{feature(f)}</li>)}
+              </ul>
+              {i > 0 && <p>{p('plus', { plan: p(`${PLANS[i - 1].id}.name`) })}</p>}
+              <Link to="/register" state={{ role: 'salon' }} className="zy-btn" style={{ padding: '13px 24px', background: 'var(--zy-copper)', color: '#fff' }}>
+                {p('register')}
+              </Link>
+            </article>
           ))}
         </div>
-      )}
 
-      {footer}
-    </div>
+        <p className="zy-trial"><Link to="/salons">{p('claim')}</Link></p>
+
+        <div style={{ overflowX: 'auto' }}>
+          <table className="zy-compare">
+            <thead>
+              <tr><th scope="col">{p('feature')}</th>{PLANS.map((x) => <th scope="col" key={x.id}>{p(`${x.id}.name`)}</th>)}</tr>
+            </thead>
+            <tbody>
+              {FEATURES.map((f) => (
+                <tr key={f.id}>
+                  <th scope="row">{p(`features.${f.id}`)}</th>
+                  {PLANS.map((x, i) => <td key={x.id}>{i < f.from ? '—' : f.available ? p('included') : p('soon')}</td>)}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
   );
 }

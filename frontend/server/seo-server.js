@@ -68,5 +68,5 @@ if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   createServer({
     template: readFileSync(process.env.TEMPLATE || 'dist/index.html', 'utf8'),
     api: process.env.API_URL || 'http://api:8080/api',
-  }).listen(3000);
+  }).listen(Number(process.env.PORT) || 3000);
 }

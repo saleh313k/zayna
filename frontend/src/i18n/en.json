@@ -408,7 +408,7 @@
     "badge": "Now in Muscat — expanding to Sohar & Salalah",
     "heroTitle1": "Your seat,",
     "heroTitle2": "held.",
-    "heroSub": "ZAYNA is the booking system Oman's salons, barbershops and spas use to fill every chair — and the app their customers use to skip the phone call.",
+    "heroSub": "The operating platform for modern beauty businesses. Customers find and book salons in Oman; owners manage services, staff and appointments.",
     "heroCtaPrimary": "Book a salon near you",
     "heroCtaSecondary": "List your salon — 14 days free",
     "heroStat1": [
@@ -474,20 +474,6 @@
     "ctaOwnerTitle": "I run a salon",
     "ctaOwnerBody": "Set up your services, team and hours, then take bookings online. Your first 14 days are free.",
     "ctaOwnerButton": "Start your 14-day free trial",
-    "pricingEyebrow": "Simple, honest pricing",
-    "pricingTitle": "Customers never pay. Salons pay one fair monthly price.",
-    "pricingCustomerCard": [
-      "Customers",
-      "0 OMR",
-      "Always free — booking, reminders, history, everything."
-    ],
-    "pricingOwnerCard": [
-      "Salons & spas",
-      "1 price / month",
-      "Unlimited bookings, unlimited staff, all branches included."
-    ],
-    "pricingTrialNote": "Every salon starts with a 14-day free trial. Cancel anytime — no contracts.",
-    "pricingCtaOwner": "Start your 14-day free trial",
     "footerTagline": "Booking, the way Oman's salons deserve it.",
     "footerRights": "All rights reserved.",
     "footerColumns": [
@@ -521,12 +507,12 @@
     ],
     "proofBooking": "Smart online booking",
     "proofBookingSub": "24/7 availability",
-    "proofReminders": "Automated reminders",
-    "proofRemindersSub": "Fewer no-shows",
+    "proofReminders": "Staff and services",
+    "proofRemindersSub": "Managed by the salon",
     "proofClients": "Client management",
     "proofClientsSub": "Everything in one place",
-    "proofInsights": "Business insights",
-    "proofInsightsSub": "Know what is working",
+    "proofInsights": "Appointment calendar",
+    "proofInsightsSub": "See upcoming bookings",
     "featuresSectionSub": "A complete experience for customers and a focused operating system for salons.",
     "salonCountLabel": "salons available",
     "viewAllSalons": "Explore all salons",
@@ -539,12 +525,6 @@
     "workflow1Body": "Search by salon, location and availability without jumping between platforms.",
     "workflow2Body": "See available appointments and select the time that works for you.",
     "workflow3Body": "Your booking is organized, remembered and easy to manage.",
-    "pricingCustomerFeature1": "Find salons",
-    "pricingCustomerFeature2": "Book appointments",
-    "pricingCustomerFeature3": "Manage your bookings",
-    "pricingOwnerFeature1": "Unlimited bookings",
-    "pricingOwnerFeature2": "Unlimited staff",
-    "pricingOwnerFeature3": "All branches included",
     "bookable": "Online booking",
     "salonLoadError": "Could not load salons. Please try again.",
     "preview": {
@@ -562,9 +542,51 @@
       "newBooking": "New booking",
       "newTime": "Today · 4:45 PM",
       "confirmed": "Booking confirmed",
-      "confirmedTime": "Today, 2:15 PM"
+      "confirmedTime": "Today, 2:15 PM",
+      "demo": "Illustrative demo data"
     },
-    "loadingSalons": "Loading salons"
+    "loadingSalons": "Loading salons",
+    "plans": {
+      "title": "Plans for salon owners",
+      "note": "Proposed monthly launch prices. Billing is not open yet, so registering costs nothing today. Customers book for free.",
+      "price": "{{n}} OMR a month",
+      "recommended": "Recommended",
+      "soon": "Coming soon",
+      "included": "Included",
+      "plus": "Everything in {{plan}}, plus the above",
+      "register": "Register your salon",
+      "claim": "Already listed? Find your salon and claim it",
+      "feature": "Feature",
+      "features": {
+        "profile": "Public salon profile",
+        "booking": "Online booking",
+        "services": "Services and prices",
+        "staff": "Staff management",
+        "calendar": "Appointment calendar",
+        "customers": "Customer records",
+        "reports": "Performance reports",
+        "crm": "Advanced customer management",
+        "reminders": "Appointment reminders",
+        "loyalty": "Loyalty and marketing tools",
+        "twoBranches": "Up to 2 branches",
+        "allBranches": "More than 2 branches",
+        "analytics": "Consolidated analytics",
+        "access": "Staff access management",
+        "support": "Priority support"
+      },
+      "essential": {
+        "name": "Essential",
+        "for": "For independent salons"
+      },
+      "growth": {
+        "name": "Growth",
+        "for": "For growing salons"
+      },
+      "studio": {
+        "name": "Studio",
+        "for": "For multi-branch businesses"
+      }
+    }
   },
   "salonRegistration": {
     "title": "Register your salon",

@@ -10,7 +10,7 @@ module.exports = {
     'no-unused-vars': ['error', { varsIgnorePattern: '^React$' }],
   },
   overrides: [
-    { files: ['tests/**', 'e2e/**', '*.config.js', '.eslintrc.cjs'], env: { node: true } },
+    { files: ['tests/**', 'e2e/**', 'server/**', '*.config.js', '.eslintrc.cjs'], env: { node: true } },
     { files: ['e2e/**'], rules: { 'no-empty-pattern': 'off' } }, // Playwright fixtures require `({}, info)`
   ],
 };
