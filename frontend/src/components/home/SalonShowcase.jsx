@@ -266,22 +266,13 @@ export default function SalonShowcase() {
 
                     <div className="zy-salon-footer">
                       <div>
-                        <span className="zy-owner-label">
-                          {t("salon.areYouTheOwner")}
-                        </span>
-
-                        {!isActive ? (
-                          <Link
-                            to={`/claim/${salon.id}`}
-                            className="zy-owner-link"
-                          >
-                            {t("salon.claim")}
-                          </Link>
-                        ) : (
-                          <span className="zy-owner-link">
-                            {t("salon.bookNow")}
-                          </span>
+                        {salon.isClaimed === false && (
+                          <>
+                            <span className="zy-owner-label">{t("salon.areYouTheOwner")}</span>
+                            <Link to={`/claim/${salon.id}`} className="zy-owner-link">{t("salon.claim")}</Link>
+                          </>
                         )}
+                        {isActive && <span className="zy-owner-link">{t("salon.bookNow")}</span>}
                       </div>
 
                       <Link to={detailUrl} className="zy-owner-link">

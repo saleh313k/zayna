@@ -4,7 +4,8 @@ import { claimStatus, isMissingEndpoint, latestClaimFor } from '../src/utils/cla
 
 test('status is never assumed to be approved', () => {
   assert.equal(claimStatus('Approved'), 'approved');
-  assert.equal(claimStatus(0), 'pending');
+  assert.equal(claimStatus('Cancelled'), 'cancelled');
+  assert.equal(claimStatus('Expired'), 'expired');
   for (const odd of [undefined, null, '', 'ok', true, 7]) assert.equal(claimStatus(odd), 'unknown');
 });
 

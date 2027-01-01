@@ -14,7 +14,6 @@ export default function MyClaims() {
   const [state, setState] = useState('loading');
 
   const load = useCallback(async () => {
-    setState('loading');
     try {
       setClaims(await claimService.getMine());
       setState('ready');
@@ -30,7 +29,7 @@ export default function MyClaims() {
       <div className="max-w-2xl mx-auto space-y-4">
         <h1 className="text-3xl text-primary">{t('claim.mine')}</h1>
         {state === 'loading' && <Spinner />}
-        {state === 'error' && <div className="card"><ErrorState onRetry={load} /></div>}
+        {state === 'error' && <div className="card"><ErrorState onRetry={() => { setState('loading'); load(); }} /></div>}
         {state === 'unavailable' && <p className="card">{t('claim.unavailable')}</p>}
         {state === 'ready' && claims.length === 0 && (
           <div className="card text-center space-y-4 py-8">
@@ -38,7 +37,7 @@ export default function MyClaims() {
             <Link to="/salons" className="btn-primary inline-block">{t('salon.browseSalons')}</Link>
           </div>
         )}
-        {state === 'ready' && claims.map((c) => <ClaimStatusCard key={c.id} claim={c} />)}
+        {state === 'ready' && claims.map((c) => <ClaimStatusCard key={c.id} claim={c} onChanged={load} />)}
       </div>
     </Layout>
   );

@@ -52,6 +52,7 @@ const Sidebar = lazy(() => import('./components/common/Sidebar'));
 const ClaimSalon = lazy(() => import('./components/claim/ClaimSalon'));
 const MyClaims = lazy(() => import('./components/claim/MyClaims'));
 const Claims = lazy(() => import('./components/admin/Claims'));
+const ClaimDetail = lazy(() => import('./components/admin/ClaimDetail'));
 const SalonDetail = lazy(() => import('./components/customer/SalonDetail'));
 const Profile = lazy(() => import('./components/customer/Profile.jsx'));
 
@@ -186,6 +187,7 @@ function App() {
               <Route path="*" element={<NotFound />} />
               <Route path="/claims" element={<ProtectedRoute allowedRoles={[ROLES.CUSTOMER, ROLES.SALON]}><MyClaims /></ProtectedRoute>} />
               <Route path="/admin/claims" element={<ProtectedRoute allowedRoles={[ROLES.ADMIN]}><Claims /></ProtectedRoute>} />
+              <Route path="/admin/claims/:claimId" element={<ProtectedRoute allowedRoles={[ROLES.ADMIN]}><ClaimDetail /></ProtectedRoute>} />
             </Routes>
             </RouteBoundary>
 

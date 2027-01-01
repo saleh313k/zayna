@@ -265,13 +265,13 @@ const SalonList = () => {
 
                   {/* CTA */}
                   <div className="flex flex-col items-end">
-                    <span className="text-gray-500 text-sm">{!isActive && t('salon.areYouTheOwner')}</span>
+                    <span className="text-gray-500 text-sm">{salon.isClaimed === false && t('salon.areYouTheOwner')}</span>
 
                     {isActive ? (
                       <Link to="/book" className="text-green-700 text-sm font-medium underline">
                         {t('salon.bookNow')}
                       </Link>
-                    ) : (
+                    ) : salon.isClaimed === false && (
                       <Link
                         to={`/claim/${salon.id}`}
                         className="text-primary font-medium hover:underline"

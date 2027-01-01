@@ -7,6 +7,8 @@ import { useParams, Link, useNavigate } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../contexts/AuthContext';
+import ClaimPrompt from '../claim/ClaimPrompt';
+import { useClaimState } from '../claim/useClaimState';
 import { toSlug } from '../../utils/slug';
 import { salonService } from '../../services/salonService';
 import Layout from '../common/Layout';
@@ -201,6 +203,7 @@ const SalonDetail = () => {
   const [loading,       setLoading      ] = useState(true);
   const [notFound,      setNotFound     ] = useState(false);
   const [loadError,     setLoadError    ] = useState(false);
+  const claimState = useClaimState(salonId);
   const [attempt,       setAttempt      ] = useState(0);
   const [phoneRevealed, setPhoneRevealed] = useState(false);
   const [shareMsg,      setShareMsg     ] = useState('');
@@ -395,12 +398,7 @@ const SalonDetail = () => {
           )}
         </div>
 
-        {!salon.isActive && !salon.isClaimed && (
-          <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/30 bg-primary/5 px-4 py-3">
-            <p className="font-medium text-primary">{t('salon.areYouTheOwner')}</p>
-            <Link to={`/claim/${salon.id}`} className="btn-primary text-sm">{t('salon.claim')}</Link>
-          </div>
-        )}
+        <ClaimPrompt salonId={salon.id} state={salon.isActive ? 'claimed' : claimState} />
 
         {/* ── Two-column layout ────────────────────────────────── */}
         <div className="grid lg:grid-cols-3 gap-8">
@@ -613,22 +611,6 @@ const SalonDetail = () => {
             </div>
 
             {/* OWNER CTA */}
-            {!salon.isActive && !salon.isClaimed && (
-              <div className="card border-2 border-dashed border-primary/30 text-center space-y-2">
-                <p className="text-sm font-medium text-primary">
-                  {t('salon.areYouTheOwner', 'Are you the owner?')}
-                </p>
-                <p className="text-xs text-gray-500">
-                  {t('salon.claimDesc', 'Claim this page to enable online booking and manage your profile.')}
-                </p>
-                <Link
-                  to={`/claim/${salon.id}`}
-                  className="inline-block mt-1 w-full text-center bg-primary/10 text-primary font-semibold py-2.5 rounded-xl hover:bg-primary hover:text-white transition text-sm"
-                >
-                  {t('salon.claimThisPage')}
-                </Link>
-              </div>
-            )}
 
           </aside>
         </div>

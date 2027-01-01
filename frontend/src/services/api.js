@@ -15,6 +15,7 @@ const api = axios.create({
 // Request interceptor to add token
 api.interceptors.request.use(
   (config) => {
+    config.headers['Accept-Language'] = localStorage.getItem('language') === 'ar' ? 'ar' : 'en';
     const token = localStorage.getItem('token');
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;

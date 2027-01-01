@@ -1,25 +1,15 @@
-// Contract: frontend/BACKEND_REQUESTS.md, "Salon claims".
+// Contract: backend/SALON_CLAIMS_API.md
 import api from './api';
 
 export const claimService = {
-  getMine: async () => {
-    const response = await api.get('/salon-claims/mine');
-    return response.data.claims || [];
-  },
-  create: async (claim) => {
-    const response = await api.post('/salon-claims', claim);
-    return response.data.claim;
-  },
-  adminList: async (params) => {
-    const response = await api.get('/admin/salon-claims', { params });
-    return response.data;
-  },
-  approve: async (id) => {
-    const response = await api.post(`/admin/salon-claims/${id}/approve`);
-    return response.data;
-  },
-  reject: async (id, reason) => {
-    const response = await api.post(`/admin/salon-claims/${id}/reject`, { reason });
-    return response.data;
-  },
+  listingStatus: async (listingId) => (await api.get(`/publicsalons/${listingId}/claim-status`)).data,
+  submit: async (listingId, claim) => (await api.post(`/publicsalons/${listingId}/claims`, claim)).data,
+  getMine: async () => (await api.get('/claims/mine')).data.claims || [],
+  cancel: async (claimId) => (await api.post(`/claims/${claimId}/cancel`)).data,
+
+  adminList: async (params) => (await api.get('/admin/claims', { params })).data,
+  adminGet: async (claimId) => (await api.get(`/admin/claims/${claimId}`)).data,
+  verify: async (claimId, payload) => (await api.post(`/admin/claims/${claimId}/verify`, payload)).data,
+  approve: async (claimId, reason) => (await api.post(`/admin/claims/${claimId}/approve`, { reason })).data,
+  reject: async (claimId, reason) => (await api.post(`/admin/claims/${claimId}/reject`, { reason })).data,
 };

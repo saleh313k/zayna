@@ -1,11 +1,10 @@
 // Pure helpers for the salon-claim screens. The server is the only source of a claim's status.
-const BY_NUMBER = ['pending', 'approved', 'rejected'];
+export const CLAIM_STATUSES = ['pending', 'approved', 'rejected', 'cancelled', 'expired'];
 
-// Accepts "Pending"/"pending"/0. Anything unrecognised is 'unknown', never 'approved'.
+// Anything unrecognised is 'unknown', never 'approved'.
 export const claimStatus = (value) => {
-  if (typeof value === 'number') return BY_NUMBER[value] || 'unknown';
   const text = String(value || '').toLowerCase();
-  return BY_NUMBER.includes(text) ? text : 'unknown';
+  return CLAIM_STATUSES.includes(text) ? text : 'unknown';
 };
 
 // A bare 404/405 (no error code in the body) means this API has no claim endpoints yet.

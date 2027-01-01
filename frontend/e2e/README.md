@@ -23,7 +23,11 @@ reviews (the server only allows them at or after the appointment time).
 
 ## Claim tests
 
-- `claim.ui.spec.js` runs with only the frontend (`npm run dev`, then `npx playwright test claim.ui`). Its API
-  responses are intercepted, so it checks the screens, not the integration.
-- `claim.real.spec.js` needs the claim endpoints (see `../BACKEND_REQUESTS.md`), plus `LISTING_ID`, the id of an
-  unclaimed directory listing: `LISTING_ID=... API_LOG=... ADMIN_TOKEN=... npx playwright test claim.real --project=desktop`.
+- `claim.ui.spec.js` and `booking-extras.ui.spec.js` need only the frontend. Their API responses are intercepted:
+  they check screens, **not** integration.
+- `claim.real.spec.js` needs a backend with the claim API (`backend/SALON_CLAIMS_API.md`), its migration applied, and at
+  least one unclaimed directory listing (`LISTING_ID` picks a specific one):
+  `API_LOG=... ADMIN_TOKEN=... API_URL=... npx playwright test claim.real --project=desktop`.
+  Each run permanently claims one listing.
+
+Real-API specs wait a minute before each test because of the sign-in rate limit.
