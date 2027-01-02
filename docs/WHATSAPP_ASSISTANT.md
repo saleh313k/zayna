@@ -1,44 +1,48 @@
 # WhatsApp AI booking assistant
 
 ## Status: not yet production ready
+Real Meta, a real AI model and SQL Server Express have never been used.
+
 | Check | Result |
 |---|---|
-| CI run 12 (commit `b1a8621`) | backend build **failed** (missing `using` in two Designer files; fixed since); frontend job passed |
-| WhatsApp code, all migrations and test sources compiled against **EF Core 8.0.11 built from source**, type-only `SqlClient` | succeeded. Not the NuGet packages; `Program.cs` and unrelated services not included |
-| Real EF model differ (pending model changes) | 0, also with `agent/backend` (`6ed355e`) merged in a throwaway tree |
-| Generated SQL Server migration script | only creates the WhatsApp objects; rollback drops only those |
-| WhatsApp tests needing no database (incl. committed-secrets) | passed |
-| Booking-flow tests on real EF **in-memory** provider, SQL lock disabled, AI and Meta faked | passed |
-| Dashboard production build in Chromium, **mocked API**, EN/AR, desktop and phone | no page errors; one phone overflow found and fixed |
-| `dotnet test` on SQL Server (incl. migration test and double-booking), Docker, real Meta, real AI | **not run** |
+| CI run 53106234197 (PR #14, commit `2e6f369`): NuGet build, migration/model check, all tests against SQL Server 2022, frontend build, Docker images | **passed** |
+| Changes after `2e6f369` on SQL Server, including the new tests and the API smoke test | **not yet run** (push and read CI) |
+| Those changes against EF Core built from source: compile, model differ | succeeded, 0 pending changes |
+| Those changes on the in-memory provider | 1 test cannot run there (reads a raw column) |
+| Dashboard in Chromium with a **mocked** API, EN/AR, desktop and phone | 8/8 passed |
 
-## First: get real build and test results
-Push the branch. CI (now also on `feature/**`) builds with real packages, runs every test against a temporary SQL
-Server, checks that migrations match the model, and builds the Docker setup. Locally:
+## Scenario coverage
+Tests are in `WhatsAppFlowTests.cs`. The AI model and Meta are scripted; database and booking engine are real in CI.
+"Passed" means at commit `2e6f369`.
+
+| Scenario | SQL Server evidence |
+|---|---|
+| Services, free times, existing booking, other-salon isolation | new test, not yet run |
+| Book, change, cancel (Arabic and English) | passed |
+| Unavailable time refused | new test, not yet run |
+| Two customers, one slot | passed (six-customer version not yet run) |
+| Ambiguous request | **not testable without a real model**; prompt asks it to clarify |
+| Booking saved but response lost | passed (failure before saving: not yet run) |
+| Duplicate webhooks | passed |
+| Webhook storage failure returns 500 so Meta retries | no automated test |
+| AI unavailable or timing out | passed (90 s overall deadline: not yet run) |
+| Customer asks for a person; assistant switched off | new tests, not yet run |
+| Staff takeover during a model call; unverified salon | passed |
+
+## Verify on SQL Server Express (Windows, PowerShell)
+Tests create and drop only databases named `zayna_test_<random>`; `ZaynaDB` is not touched.
 ```
-export ZAYNA_TEST_SQL="Server=localhost,1433;User Id=sa;Password=...;TrustServerCertificate=True"   # disposable server
+$env:ZAYNA_TEST_SQL = "Server=.\SQLEXPRESS;Integrated Security=True;TrustServerCertificate=True"
+$env:ZAYNA_REQUIRE_SQL_TESTS = "true"
 dotnet test backend/ZAYNA.sln
+dotnet tool restore
+dotnet ef migrations has-pending-model-changes --project backend/ZAYNA.API --startup-project backend/ZAYNA.API
 ```
-Booking-flow, webhook, takeover and migration tests are in `ZAYNA.Tests/WhatsApp*Tests.cs` and share the
-`TestDatabase` fixture. The AI model and Meta are scripted there; only the end-to-end plan below covers them.
-
-## Who the assistant answers
-Only a salon that is **verified** and whose owner account is **active**. Otherwise messages are stored for the inbox
-and nothing is sent automatically; connecting and enabling are refused for unverified salons. Management endpoints
-require the `Salon` (owner) role: stylist accounts have no access. ZAYNA has no subscription or plan concept yet, so
-none is enforced.
-
-## Operations
-- **Configuration check:** a half-configured server logs `WhatsApp configuration: ...` errors at startup, naming
-  each missing or invalid setting (never its value). The site still starts.
-- **Health:** `/health/whatsapp` is unhealthy if message processing has not cycled for 10 minutes. Point an uptime
-  monitor at it. It is deliberately not part of `/health/ready`.
-- **Logs:** the platform's JSON console logs. Alert on errors containing `WhatsApp`, `Webhook storage failed`,
-  `Assistant failed` or `Confirmation failed`. No external error-tracking service is integrated.
-- **Crash recovery:** messages claimed but not finished are handed to staff on the next cycle and never re-run.
-- **Backups:** `deploy/scripts/backup.sh` (see `DEPLOYMENT.md`) covers the new tables. Store `WHATSAPP_TOKEN_KEY` separately from the
-  backups; restoring without it means every salon reconnects. Restored backups bring back purged chats until the
-  next purge.
+To rehearse the upgrade on your data, restore a backup under a **new name** and update that copy only:
+```
+dotnet ef database update --project backend/ZAYNA.API --startup-project backend/ZAYNA.API --connection "Server=.\SQLEXPRESS;Database=ZaynaDB_rehearsal;Integrated Security=True;TrustServerCertificate=True"
+```
+The application needs its usual settings in the environment to run these (`ci.yml` shows which).
 
 ## Database migrations
 - `20261231000000_WhatsAppAssistant`: three new tables. `20261231010000_WhatsAppTokenHealth`: one nullable column
@@ -57,11 +61,17 @@ none is enforced.
 | `WhatsApp:EmbeddedSignupConfigId` (`WHATSAPP_CONFIG_ID`) | Facebook Login for Business configuration, Embedded Signup v4 |
 | `WhatsApp:VerifyToken` (`WHATSAPP_VERIFY_TOKEN`) | any long random string |
 | `WhatsApp:TokenEncryptionKey` (`WHATSAPP_TOKEN_KEY`) | `openssl rand -base64 32`; back it up, losing it means every salon reconnects |
+| `WhatsApp:PreviousTokenEncryptionKey` (`WHATSAPP_PREVIOUS_TOKEN_KEY`) | only during key rotation |
 | `WhatsApp:GraphVersion` | optional, default `v27.0` |
 | `WhatsApp:RetentionDays` (`WHATSAPP_RETENTION_DAYS`) | chat retention, default 90, minimum 30 |
 | `Ai:Provider` / `Ai:ApiKey` / `Ai:Model` / `Ai:BaseUrl` | `anthropic` (default) or `openai` (any compatible endpoint); model is required |
 
 In .NET environment variables, `:` is written `__` (for example `Ai__ApiKey`). Never commit real values.
+
+### Rotating the token key
+Back up the database. Set `WHATSAPP_PREVIOUS_TOKEN_KEY` to the current key and `WHATSAPP_TOKEN_KEY` to a new one,
+restart, check the log for `token key rotation: N token(s) re-encrypted` with N equal to the connected salons, then
+clear the previous key. Old backups still need the old key.
 
 ## What you need to provide
 `WHATSAPP_APP_ID`, `WHATSAPP_APP_SECRET`, `WHATSAPP_CONFIG_ID`, `WHATSAPP_VERIFY_TOKEN` (you invent it),
@@ -77,7 +87,9 @@ Confirm each step in Meta's current documentation; the requirements change.
 - [ ] **App Review**: advanced access for `whatsapp_business_management` and `whatsapp_business_messaging`
       (screen recordings of connecting a number and of messaging)
 - [ ] Embedded Signup **v4** configuration; HTTPS domain added to allowed domains; JavaScript SDK login enabled
-- [ ] Webhook `https://<domain>/api/webhooks/whatsapp` with your verify token, subscribed to `messages`
+- [ ] Webhook `https://<domain>/api/webhooks/whatsapp` with your verify token, subscribed to `messages` **and `account_update`**
+- [ ] Token lifetime: check the Embedded Signup configuration. Meta offers a template with 60-day tokens; prefer a
+      non-expiring one, otherwise each salon must press Reconnect when its token lapses
 - [ ] App switched to Live
 - [ ] Each salon: connects under **WhatsApp assistant > Connection**, adds a payment method in WhatsApp Manager
 - [ ] Policy: the assistant must stay a salon booking bot (Meta bars general-purpose AI assistants), and the AI
@@ -146,15 +158,26 @@ model call, service and health registration in `Program.cs`, one route, one side
 target, a `whatsapp` block in `en.json`/`ar.json`, the model snapshot, and `feature/**` in `ci.yml`.
 WhatsApp customers are `User` rows with role Customer and no email or phone, so they appear in admin user lists.
 
-## Merging with the agent branches
-`agent/backend` (salon claims, unmerged) merges without conflicts and keeps the model in sync. `agent/frontend`
-conflicts in `NotificationBell.jsx`, `Sidebar.jsx`, `en.json`, `ar.json`: keep both sides (our WhatsApp sidebar item,
-the `whatsapp` translation block, and the bell target for booking-less salon notifications).
+## Merging
+`feature/whatsapp-integration` is `integration` with this feature merged and its conflicts resolved
+(`NotificationType`, bell, sidebar, `en.json`, `ar.json`). Nothing was merged into `integration` or `main`.
+If PR #14 merges to `main` first, the same conflicts appear when `main` reaches `integration`; resolve them as there.
+
+## Subscriptions (proposal, nothing is enforced)
+No plan or entitlement system exists. When it does, check it where verification is checked today: the salon query
+in `ConversationProcessor.HandleAsync` and `RequireVerifiedAsync` in the owner controller.
+
+| Capability | Suggested tier |
+|---|---|
+| Connect a number, inbox, manual replies, history | basic |
+| AI replies, booking and rescheduling by chat | paid, with a monthly conversation allowance (AI has a per-use cost) |
+| Longer retention, usage reports | higher tier |
+
+Human handoff and chat deletion should stay in every tier.
 
 ## Known limits
 - One API instance only (same as the reminder scheduler; the locks are in-process).
-- Meta `account_update` events (for example, app removed) are not handled; a dead token shows on the next send.
-- No rotation for the token encryption key; changing it requires every salon to reconnect.
+- App removal (`account_update`) shows as "reconnect"; other account events are ignored.
 - Messages are claimed before processing: a crash mid-reply can lose that reply, but cannot double book.
 - Send failures are shown in the inbox and not retried.
 - Text and button replies only; no voice or images. No template messages, so no WhatsApp reminders.

@@ -362,6 +362,29 @@ public class WhatsAppBookingScenarioTests
     }
 
     [SqlServerFact]
+    public async Task Asking_for_a_person_hands_over()
+    {
+        await using var w = await World.CreateAsync();
+        w.Ai.Script.Enqueue(World.Call("TransferToHuman", new { }));
+        await w.SayAsync("OM.h", "I want to talk to a person");
+        Assert.Equal(ConversationMode.Human, (await w.Db().WhatsAppConversations.AsNoTracking().SingleAsync()).Mode);
+        Assert.Contains("salon team", w.Api.Last.Text);
+    }
+
+    [SqlServerFact]
+    public async Task Assistant_switched_off_stores_the_message_and_stays_silent()
+    {
+        await using var w = await World.CreateAsync();
+        var db = w.Db();
+        (await db.WhatsAppConnections.SingleAsync()).AssistantEnabled = false;
+        await db.SaveChangesAsync();
+        await w.SayAsync("OM.off", "hello");
+        Assert.Empty(w.Api.Sent);
+        Assert.Equal(0, w.Ai.Calls);
+        Assert.Single(await w.Db().WhatsAppMessages.AsNoTracking().ToListAsync());
+    }
+
+    [SqlServerFact]
     public async Task Slow_model_ends_in_a_handoff()
     {
         await using var w = await World.CreateAsync();
