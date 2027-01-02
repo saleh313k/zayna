@@ -47,13 +47,14 @@ export const openingSpec = (parsed) => {
   return spec.length ? spec : undefined;
 };
 
-// No phone (shown to signed-in visitors only) and no AggregateRating (rating source unverified).
+// The API returns a phone only when the owner published it. No AggregateRating (rating source unverified).
 export const salonSchema = (s) => ({
   '@context': 'https://schema.org',
   '@type': 'BeautySalon',
   '@id': SITE + salonPath(s),
   url: SITE + salonPath(s),
   name: s.name || s.nameAr,
+  telephone: s.phone || undefined,
   image: s.photoURL || s.photoUrl || undefined,
   address: { '@type': 'PostalAddress', streetAddress: s.address || undefined, addressLocality: s.city || undefined, addressCountry: 'OM' },
   geo: s.lat != null && s.lng != null ? { '@type': 'GeoCoordinates', latitude: s.lat, longitude: s.lng } : undefined,

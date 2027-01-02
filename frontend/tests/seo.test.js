@@ -22,10 +22,10 @@ test('sitemap holds public pages only', () => {
   assert.doesNotMatch(xml, /admin|login|dashboard|lastmod/);
 });
 
-test('schema and HTML do not publish ratings or phone numbers', () => {
+test('schema publishes a phone only when the API returns one, and never ratings', () => {
   const json = JSON.stringify(salonSchema(a));
   const html = renderSalon('<head><title>x</title></head><div id="root"></div>', a);
-  assert.doesNotMatch(json + html, /aggregateRating|96890000000/);
+  assert.doesNotMatch(json + html, /aggregateRating/);
   assert.match(html, /lang="ar" dir="rtl"/);
   assert.match(html, /rel="canonical" href="https:\/\/zayna\.me\/salons\/muscat\/rose-salon-/);
 });
@@ -49,4 +49,9 @@ test('city comes only from a named place in the address', () => {
 test('nearby salons are ordered by distance and skip unlocated ones', () => {
   const at = (id, lat) => ({ id, name: id, lat, lng: 58.4 });
   assert.deepEqual(nearbySalons(at('me', 23.6), [at('far', 23.7), at('me', 23.6), at('near', 23.61), { id: 'none', name: 'none' }]).map((s) => s.id), ['near', 'far']);
+});
+
+test('schema telephone follows the public phone field', () => {
+  assert.equal(salonSchema(a).telephone, a.phone);
+  assert.doesNotMatch(JSON.stringify(salonSchema({ ...a, phone: null })), /telephone/);
 });

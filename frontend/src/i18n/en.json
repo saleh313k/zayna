@@ -195,7 +195,11 @@
     "zaynaReviews": "ZAYNA reviews: {{rating}}/5 ({{count}})",
     "serviceMeta": "{{minutes}} min · {{price}} OMR",
     "servicesLoading": "Loading services…",
-    "servicesError": "Services could not be loaded. Refresh to try again."
+    "servicesError": "Services could not be loaded. Refresh to try again.",
+    "whatsApp": "Message on WhatsApp",
+    "call": "Call salon",
+    "messageToBook": "Message the salon on WhatsApp to check availability.",
+    "noContact": "No public contact number is listed. Use the address and directions."
   },
   "stylist": {
     "dashboard": "Stylist Dashboard",
@@ -785,7 +789,12 @@
     "thisWeek": "This week",
     "allStylists": "All stylists",
     "noneThisDay": "No bookings",
-    "calendarTruncated": "Too many bookings to load this week completely. Use the list view."
+    "calendarTruncated": "Too many bookings to load this week completely. Use the list view.",
+    "publicContact": "Public contact",
+    "showPhone": "Show my contact phone publicly",
+    "whatsApp": "Public WhatsApp number (optional)",
+    "whatsAppHint": "Use the international format. Leave empty to remove it.",
+    "confirmWhatsApp": "I confirm this WhatsApp number may be shown publicly."
   },
   "reviews": {
     "title": "Reviews",
@@ -922,7 +931,7 @@
     "note": "Anything else we should know? (optional)",
     "submitClaim": "Submit claim",
     "submitted": "Your claim was received and is awaiting review.",
-    "reviewNote": "We verify every claim by calling the salon's published number ({{phone}}). The salon is not yours until the claim is approved.",
+    "reviewNote": "We verify every claim by calling the salon's published number. The salon is not yours until the claim is approved.",
     "submittedOn": "Submitted {{date}}",
     "status": {
       "pending": "Pending",
@@ -953,12 +962,12 @@
     "copy": "Copy code",
     "copied": "Copied",
     "step1": "Write this code down or copy it.",
-    "step2": "Be available at the salon's published number: {{phone}}.",
+    "step2": "Be available at the salon's published number.",
     "step3": "When we call, give us the code.",
     "codeOnce": "This code is shown only once. If you lose it, cancel the claim and submit a new one.",
     "savedCode": "I have saved the code",
     "expiresOn": "Expires {{date}}",
-    "awaitingCall": "We will call the salon's published number ({{phone}}) and ask for your code.",
+    "awaitingCall": "We will call the salon's published number and ask for your code.",
     "verified": "Your identity is verified. The claim is awaiting a final decision.",
     "cancel": "Cancel this claim",
     "confirmCancel": "Cancel this claim? Your verification code will stop working.",
@@ -983,6 +992,10 @@
     },
     "phone": {
       "q": "What is the phone number for {{name}}?",
+      "a": "Call {{phone}}."
+    },
+    "contact": {
+      "q": "How can I contact {{name}}?",
       "a": "Call {{phone}}."
     }
   },

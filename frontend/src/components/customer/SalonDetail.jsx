@@ -3,10 +3,9 @@
 // ============================================
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { useParams, Link, useNavigate, useLocation, Navigate } from 'react-router-dom';
+import { useParams, Link, useLocation, Navigate } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { useTranslation } from 'react-i18next';
-import { useAuth } from '../../contexts/AuthContext';
 import ClaimPrompt from '../claim/ClaimPrompt';
 import { useClaimState } from '../claim/useClaimState';
 import { bookingPath, listingCity, listingName } from '../../utils/directory';
@@ -15,7 +14,7 @@ import SalonOfferings from './SalonOfferings';
 import { salonService } from '../../services/salonService';
 import Layout from '../common/Layout';
 import {
-  FiMapPin, FiPhone, FiGlobe, FiStar, FiChevronRight,
+  FiMapPin, FiPhone, FiMessageCircle, FiGlobe, FiStar, FiChevronRight,
   FiCheckCircle, FiShare2, FiAlertCircle, FiCalendar,
   FiChevronDown, FiNavigation,
 } from 'react-icons/fi';
@@ -55,6 +54,10 @@ const buildFAQItems = (salon, t, parsedHours) => {
     faqs.push({ q: t('faq.onlineBooking.q', { name }), a: t('faq.onlineBooking.a_yes', { name }) });
   } else {
     faqs.push({ q: t('faq.onlineBooking.q', { name }), a: t('faq.onlineBooking.a_no', { name }) });
+  }
+
+  if (salon.phone) {
+    faqs.push({ q: t('faq.contact.q', { name }), a: t('faq.contact.a', { phone: salon.phone }) });
   }
 
   const todayName = new Date().toLocaleDateString('en-US', { weekday: 'long' });
@@ -139,8 +142,6 @@ const FAQItem = ({ q, a }) => {
 const SalonDetail = () => {
   const { slug, city } = useParams();
   const { t, i18n }   = useTranslation();
-  const { user }      = useAuth();
-  const navigate      = useNavigate();
   const { pathname, search } = useLocation();
 
   // UUID is always the last 5 dash-segments of the slug
@@ -153,7 +154,6 @@ const SalonDetail = () => {
   const [loadError,     setLoadError    ] = useState(false);
   const claimState = useClaimState(salonId);
   const [attempt,       setAttempt      ] = useState(0);
-  const [phoneRevealed, setPhoneRevealed] = useState(false);
   const [shareMsg,      setShareMsg     ] = useState('');
 
   // ── Fetch ──────────────────────────────────────────────────────────────
@@ -490,32 +490,16 @@ const SalonDetail = () => {
               )}
 
               {salon.phone && (
-                <div
-                  className="flex items-center gap-2 text-sm cursor-pointer select-none"
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => {
-                    if (!user) {
-                      navigate('/login?redirect=' + encodeURIComponent(window.location.pathname));
-                      return;
-                    }
-                    setPhoneRevealed(true);
-                  }}
-                  onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.click(); }}
-                >
-                  <FiPhone className="w-4 h-4 flex-shrink-0 text-accent" />
-                  {!user ? (
-                    <span className="text-gray-400">{t('auth.loginToView', 'Login to view number')}</span>
-                  ) : phoneRevealed ? (
-                    <a href={`tel:${salon.phone}`} className="font-medium text-primary hover:underline">
-                      {salon.phone}
-                    </a>
-                  ) : (
-                    <span className="text-gray-400 hover:text-primary transition">
-                      {t('salon.clickToShowNumber', 'Click to show number')}
-                    </span>
-                  )}
-                </div>
+                <a href={`tel:${salon.phone}`} className="flex items-center gap-2 text-sm text-gray-600 hover:text-primary">
+                  <FiPhone className="w-4 h-4 text-accent" />
+                  <bdi dir="ltr">{salon.phone}</bdi>
+                </a>
+              )}
+              {salon.whatsAppNumber && (
+                <a href={`https://wa.me/${salon.whatsAppNumber.replace(/\D/g, '')}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-sm text-gray-600 hover:text-primary">
+                  <FiMessageCircle className="w-4 h-4 text-accent" />
+                  {t('salon.whatsApp')}
+                </a>
               )}
 
               {salon.website && (
@@ -550,7 +534,7 @@ const SalonDetail = () => {
               <p className="text-white/70 text-sm">
                 {salon.isActive
                   ? t('salon.bookOnlineDesc', 'Reserve your spot instantly, no waiting.')
-                  : t('salon.callToBookDesc', 'Call us to check availability and book your visit.')}
+                  : t(salon.phone ? 'salon.callToBookDesc' : salon.whatsAppNumber ? 'salon.messageToBook' : 'salon.noContact')}
               </p>
 
               {salon.isActive ? (
@@ -561,31 +545,12 @@ const SalonDetail = () => {
                   <FiCalendar className="w-4 h-4" />
                   {t('salon.bookNow', 'Book Now')}
                 </Link>
-              ) : phoneRevealed && salon.phone ? (
-                <a
-                  href={`tel:${salon.phone}`}
-                  className="flex items-center justify-center gap-2 w-full bg-white text-primary font-semibold py-3 rounded-xl hover:bg-accent hover:text-white transition"
-                >
+              ) : salon.phone ? (
+                <a href={`tel:${salon.phone}`} className="flex items-center justify-center gap-2 w-full bg-white text-primary font-semibold py-3 rounded-xl">
                   <FiPhone className="w-4 h-4" />
-                  {salon.phone}
+                  {t('salon.call')}
                 </a>
-              ) : (
-                <button
-                  onClick={() => {
-                    if (!user) {
-                      navigate('/login?redirect=' + encodeURIComponent(window.location.pathname));
-                      return;
-                    }
-                    setPhoneRevealed(true);
-                  }}
-                  className="flex items-center justify-center gap-2 w-full bg-white text-primary font-semibold py-3 rounded-xl hover:bg-accent hover:text-white transition"
-                >
-                  <FiPhone className="w-4 h-4" />
-                  {!user
-                    ? t('auth.loginToView', 'Login to view number')
-                    : t('salon.showPhone', 'Show Phone Number')}
-                </button>
-              )}
+              ) : null}
             </div>
 
             {/* OWNER CTA */}

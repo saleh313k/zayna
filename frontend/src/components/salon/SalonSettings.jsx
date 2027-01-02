@@ -12,6 +12,8 @@ import { Field, OwnerPage, PageHeader } from './ownerUi';
 
 const toForm = (s) => ({
   name: s.name || '', nameAr: s.nameAr || '', about: s.about || '', aboutAr: s.aboutAr || '', phone: s.phone || '', email: s.email || '',
+  // Only sent when the backend reports these settings.
+  ...(s.showPhonePublicly === undefined ? {} : { showPhonePublicly: s.showPhonePublicly, whatsAppNumber: s.whatsAppNumber || '', confirmWhatsAppNumber: false }),
 });
 
 const ProfileForm = ({ salon }) => {
@@ -22,7 +24,13 @@ const ProfileForm = ({ salon }) => {
 
   useEffect(() => { setForm(toForm(salon)); }, [salon]);
 
-  const change = (e) => setForm({ ...form, [e.target.name]: e.target.value });
+  const change = (e) => {
+    const { name, type, value, checked } = e.target;
+    // Editing the number withdraws an earlier tick: consent is for one exact number.
+    setForm({ ...form, [name]: type === 'checkbox' ? checked : value, ...(name === 'whatsAppNumber' && { confirmWhatsAppNumber: false }) });
+  };
+  const compact = (form.whatsAppNumber || '').replace(/[\s\-()]/g, '');
+  const needsConfirm = compact !== '' && compact !== (salon.whatsAppNumber || '');
 
   const save = async (e) => {
     e.preventDefault();
@@ -60,6 +68,25 @@ const ProfileForm = ({ salon }) => {
           <input id="p-email" name="email" value={form.email} onChange={change} maxLength={256} type="email" className="input-field" />
         </Field>
       </div>
+      {form.showPhonePublicly !== undefined && (
+        <fieldset className="space-y-3">
+          <legend className="font-semibold mb-2">{t('owner.publicContact')}</legend>
+          <label className="flex items-start gap-2">
+            <input type="checkbox" name="showPhonePublicly" checked={form.showPhonePublicly} onChange={change} />
+            <span>{t('owner.showPhone')}</span>
+          </label>
+          <Field label={t('owner.whatsApp')} htmlFor="p-whatsapp">
+            <input id="p-whatsapp" name="whatsAppNumber" type="tel" dir="ltr" placeholder="+96890000000" maxLength={20} value={form.whatsAppNumber} onChange={change} className="input-field" />
+          </Field>
+          <p className="text-sm text-gray-500">{t('owner.whatsAppHint')}</p>
+          {needsConfirm && (
+            <label className="flex items-start gap-2">
+              <input type="checkbox" name="confirmWhatsAppNumber" checked={form.confirmWhatsAppNumber} onChange={change} required />
+              <span>{t('owner.confirmWhatsApp')}</span>
+            </label>
+          )}
+        </fieldset>
+      )}
       <button type="submit" className="btn-primary" disabled={saving}>{saving ? t('common.loading', 'Loading...') : t('owner.save', 'Save')}</button>
     </form>
   );
