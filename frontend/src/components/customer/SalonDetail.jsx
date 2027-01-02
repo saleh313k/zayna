@@ -11,6 +11,7 @@ import ClaimPrompt from '../claim/ClaimPrompt';
 import { useClaimState } from '../claim/useClaimState';
 import { bookingPath, listingCity, listingName } from '../../utils/directory';
 import { SITE, salonPath, salonIntro, salonTitle, salonDescription, salonSchema, openingSpec, nearbySalons } from '../../utils/seo';
+import SalonOfferings from './SalonOfferings';
 import { salonService } from '../../services/salonService';
 import Layout from '../common/Layout';
 import {
@@ -52,8 +53,8 @@ const buildFAQItems = (salon, t, parsedHours) => {
 
   if (salon.isActive) {
     faqs.push({ q: t('faq.onlineBooking.q', { name }), a: t('faq.onlineBooking.a_yes', { name }) });
-  } else if (salon.phone) {
-    faqs.push({ q: t('faq.onlineBooking.q', { name }), a: t('faq.onlineBooking.a_no', { name, phone: salon.phone }) });
+  } else {
+    faqs.push({ q: t('faq.onlineBooking.q', { name }), a: t('faq.onlineBooking.a_no', { name }) });
   }
 
   const todayName = new Date().toLocaleDateString('en-US', { weekday: 'long' });
@@ -409,6 +410,8 @@ const SalonDetail = () => {
                 </div>
               </section>
             )}
+
+            {salon.isActive && salon.salonId && <SalonOfferings salonId={salon.salonId} />}
 
             {/* FAQ */}
             {faqItems.length > 0 && (

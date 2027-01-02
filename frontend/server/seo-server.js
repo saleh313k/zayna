@@ -13,7 +13,7 @@ export const sitemap = (salons) => {
   return `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls}</urlset>`;
 };
 
-export const renderSalon = (template, s, nearby = []) => {
+export const renderSalon = (template, s, nearby = [], services = []) => {
   const title = esc(salonTitle(s));
   const desc = esc(salonDescription(s));
   const url = esc(SITE + salonPath(s));
@@ -26,6 +26,9 @@ export const renderSalon = (template, s, nearby = []) => {
   ].join('');
   const body = `<main><h1>${esc(s.name || s.nameAr)}</h1><p>${esc(salonIntro(s))}</p>`
     + (s.nameAr ? `<p lang="ar" dir="rtl">${esc(salonIntro(s, 'ar'))}</p>` : '')
+    + (s.openingHours ? `<h2>Opening hours</h2><ul>${s.openingHours.split(';').map((h) => `<li>${esc(h.trim())}</li>`).join('')}</ul>` : '')
+    + (services.length ? `<h2>Services and prices</h2><ul>${services.map((v) => `<li>${esc(v.name || v.nameAr)}: ${Number(v.price).toFixed(3)} OMR</li>`).join('')}</ul>` : '')
+    + (s.lat != null && s.lng != null ? `<a href="https://www.google.com/maps/dir/?api=1&amp;destination=${Number(s.lat)},${Number(s.lng)}">Directions</a> ` : '')
     + (nearby.length ? `<h2>Nearby salons</h2><ul>${nearby.map((n) => `<li><a href="${esc(salonPath(n))}">${esc(n.name || n.nameAr)}</a></li>`).join('')}</ul>` : '')
     + '<a href="/salons">All salons</a></main>';
   // Replacer functions keep "$" in salon data literal.
@@ -44,6 +47,16 @@ export const createServer = ({ template, api }) => {
     if (!r.ok) throw new Error(`API ${r.status}`);
     cache = { salons: await r.json(), until: Date.now() + 300000 };
     return cache.salons;
+  };
+
+  const servicesOf = async (salon) => {
+    if (!salon.isActive || !salon.salonId) return [];
+    try {
+      const r = await fetch(`${api}/catalog/salons/${salon.salonId}/booking-options`, { signal: AbortSignal.timeout(5000) });
+      return r.ok ? (await r.json()).services || [] : [];
+    } catch {
+      return []; // the page is still useful without prices
+    }
   };
 
   return http.createServer(async (req, res) => {
@@ -67,7 +80,7 @@ export const createServer = ({ template, api }) => {
     if (pathname !== salonPath(salon)) return send(301, 'text/html', '', { Location: salonPath(salon) + search });
     // A page without neighbour links is better than no page.
     const nearby = nearbySalons(salon, await allSalons().catch(() => []));
-    return send(200, 'text/html', renderSalon(template, salon, nearby));
+    return send(200, 'text/html', renderSalon(template, salon, nearby, await servicesOf(salon)));
   } catch (error) {
     console.error(error.message);
     return shell(503); // temporary: crawlers retry, visitors still get the app

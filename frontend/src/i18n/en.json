@@ -189,7 +189,13 @@
     "ratingLabel": "Rated {{rating}} out of 5",
     "reviewCount": "Reviews: {{n}}",
     "pageTitle": "{{name}} | Salon on ZAYNA",
-    "distanceKm": "{{n}} km away (straight line)"
+    "distanceKm": "{{n}} km away (straight line)",
+    "servicesPrices": "Services and prices",
+    "team": "Team",
+    "zaynaReviews": "ZAYNA reviews: {{rating}}/5 ({{count}})",
+    "serviceMeta": "{{minutes}} min · {{price}} OMR",
+    "servicesLoading": "Loading services…",
+    "servicesError": "Services could not be loaded. Refresh to try again."
   },
   "stylist": {
     "dashboard": "Stylist Dashboard",
@@ -965,7 +971,7 @@
     "onlineBooking": {
       "q": "Does {{name}} accept online bookings?",
       "a_yes": "Yes, you can book {{name}} online.",
-      "a_no": "{{name}} takes bookings by phone. Call {{phone}}."
+      "a_no": "Online booking through ZAYNA is not available for {{name}} yet. Confirm directly with the salon."
     },
     "hoursToday": {
       "q": "What are {{name}}'s hours today?",
