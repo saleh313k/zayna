@@ -62,8 +62,8 @@ namespace ZAYNA.API.Controllers
                     Description = s.AboutText ?? "",
                     DescriptionAr = s.AboutTextAr ?? "",
                     LogoUrl = "",
-                    PhoneNumber = s.ContactPhone ?? "",
-                    Email = s.ContactEmail ?? "",
+                    PhoneNumber = s.ShowPhonePublicly ? s.ContactPhone ?? "" : "",
+                    Email = "", // private: defaults to the owner's sign-in address
                     IsActive = s.IsVerified,
 
                     Branches = s.Branches
@@ -109,8 +109,8 @@ namespace ZAYNA.API.Controllers
         Description = s.AboutText ?? "",
         DescriptionAr = s.AboutTextAr ?? "",
         LogoUrl = "", // اگر داری پرش کن
-        PhoneNumber = s.ContactPhone ?? "",
-        Email = s.ContactEmail ?? "",
+        PhoneNumber = s.ShowPhonePublicly ? s.ContactPhone ?? "" : "",
+        Email = "", // private: defaults to the owner's sign-in address
         IsActive = s.IsVerified,
 
         Branches = s.Branches
@@ -160,8 +160,8 @@ namespace ZAYNA.API.Controllers
         Description = s.AboutText ?? "",
         DescriptionAr = s.AboutTextAr ?? "",
         LogoUrl = "", // اگر داری پرش کن
-        PhoneNumber = s.ContactPhone ?? "",
-        Email = s.ContactEmail ?? "",
+        PhoneNumber = s.ShowPhonePublicly ? s.ContactPhone ?? "" : "",
+        Email = "", // private: defaults to the owner's sign-in address
         IsActive = s.IsVerified,
 
         Branches = s.Branches

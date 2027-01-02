@@ -1,3 +1,4 @@
+using ZAYNA.Infrastructure.Services;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
@@ -330,31 +331,7 @@ namespace Zayna.Infrastructure.Services
                 UpdatedAt = now
             };
 
-            var branch = new Branch
-            {
-                Salon = salon,
-                BranchName = "Main Branch",
-                BranchNameAr = "الفرع الرئيسي",
-                AddressLine = address,
-                City = city,
-                PhoneNumber = phone,
-                IsActive = true,
-                CreatedAt = now,
-                UpdatedAt = now
-            };
-
-            for (int day = 0; day <= 6; day++)
-            {
-                branch.WorkingHours.Add(new BranchWorkingHours
-                {
-                    DayOfWeek = (System.DayOfWeek)day,
-                    OpenTime = TimeSpan.FromHours(9),
-                    CloseTime = TimeSpan.FromHours(21),
-                    IsClosed = day == 5
-                });
-            }
-
-            salon.Branches.Add(branch);
+            salon.Branches.Add(SalonDefaults.MainBranch(salon, city, address, phone, now));
             return salon;
         }
 

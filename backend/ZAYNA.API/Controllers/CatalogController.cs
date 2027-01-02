@@ -73,7 +73,7 @@ namespace Zayna.API.Controllers
         {
             var salon = await _context.Salons.AsNoTracking()
                 .Where(s => s.Id == id && s.IsVerified)
-                .Select(s => new { s.Id, Name = s.SalonName, NameAr = s.SalonNameAr, Phone = s.ContactPhone, s.Rating, s.TotalReviews })
+                .Select(s => new { s.Id, Name = s.SalonName, NameAr = s.SalonNameAr, Phone = s.ShowPhonePublicly ? s.ContactPhone : null, s.Rating, s.TotalReviews })
                 .FirstOrDefaultAsync();
 
             if (salon == null)

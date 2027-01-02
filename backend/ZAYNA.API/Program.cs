@@ -290,6 +290,7 @@ else
 builder.Services.AddScoped<IBookingService, BookingService>();
 builder.Services.AddScoped<IOtpService, OtpService>();
 builder.Services.AddScoped<PublicSalonService>();
+builder.Services.AddScoped<SalonClaimService>();
 builder.Services.AddScoped<IPasswordService, PasswordService>();
 builder.Services.AddScoped<IEmailVerificationService, EmailVerificationService>();
 
@@ -397,3 +398,5 @@ using (var scope = app.Services.CreateScope())
 
 app.Run();
 
+// Lets the HTTP integration tests start the real application.
+public partial class Program { }

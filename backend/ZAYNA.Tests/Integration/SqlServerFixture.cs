@@ -30,6 +30,12 @@ namespace ZAYNA.Tests.Integration
         }
     }
 
+    /// <summary>The same rule as <see cref="SqlServerFactAttribute"/> for parameterised tests.</summary>
+    public sealed class SqlServerTheoryAttribute : TheoryAttribute
+    {
+        public SqlServerTheoryAttribute() => Skip = new SqlServerFactAttribute().Skip;
+    }
+
     /// <summary>One freshly migrated database per test, dropped afterwards.</summary>
     public sealed class TestDatabase : IAsyncDisposable
     {
@@ -47,6 +53,8 @@ namespace ZAYNA.Tests.Integration
             await context.Database.MigrateAsync();
             return database;
         }
+
+        public string ConnectionString => _connectionString;
 
         /// <summary>A separate context = a separate "request".</summary>
         public ApplicationDbContext NewContext() => new(new DbContextOptionsBuilder<ApplicationDbContext>()

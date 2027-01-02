@@ -265,6 +265,23 @@ namespace ZAYNA.Infrastructure.Services
                 Wrap(en, ar));
         }
 
+        public static EmailContent ClaimDecision(string? name, string salonName, bool approved, string? reason)
+        {
+            var en = Section(approved ? "Your salon claim was approved" : "Your salon claim was rejected",
+                Greeting(name, false) + (approved
+                    ? $" you are now the owner of {salonName}. Sign in again to open your salon dashboard."
+                    : $" we could not approve your claim for {salonName}."),
+                Row("Reason", approved ? null : reason));
+            var ar = Section(approved ? "تمت الموافقة على طلبك" : "تم رفض طلبك",
+                Greeting(name, true) + (approved
+                    ? $" أصبحت مالك {salonName}. سجّل الدخول من جديد لفتح لوحة تحكم الصالون."
+                    : $" لم نتمكن من الموافقة على طلبك لملكية {salonName}."),
+                Row("السبب", approved ? null : reason));
+            return new EmailContent(
+                Clean(approved ? "Salon claim approved | تمت الموافقة على طلبك" : "Salon claim rejected | تم رفض طلبك"),
+                Wrap(en, ar));
+        }
+
         public static EmailContent VerifyEmail(string? name, string link, int validHours)
         {
             var hours = validHours.ToString(CultureInfo.InvariantCulture);

@@ -238,6 +238,26 @@ namespace ZAYNA.Infrastructure.Services
                     EmailTemplates.BookingRescheduledForSalon(model, previousStart), "reschedule");
         }
 
+        public async Task SendClaimDecisionAsync(Guid userId, string salonName, bool approved, string? reason)
+        {
+            await _notificationRepository.AddAsync(new Notification
+            {
+                UserId = userId,
+                Title = approved ? "Salon claim approved" : "Salon claim rejected",
+                TitleAr = approved ? "تمت الموافقة على طلب ملكية الصالون" : "تم رفض طلب ملكية الصالون",
+                Message = approved ? $"You are now the owner of {salonName} on ZAYNA." : $"Your claim for {salonName} was rejected. {reason}".Trim(),
+                MessageAr = approved ? $"أصبحت الآن مالك {salonName} على زينة." : $"تم رفض طلبك لملكية {salonName}. {reason}".Trim(),
+                Type = NotificationType.SalonClaimDecision
+            });
+
+            var user = await _userRepository.GetByIdAsync(userId);
+            if (user == null || !user.IsActive || !user.IsEmailVerified || string.IsNullOrWhiteSpace(user.Email)) return;
+
+            var email = EmailTemplates.ClaimDecision(user.FullName, salonName, approved, reason);
+            if (!await _emailService.SendEmailAsync(user.Email, email.Subject, email.Html))
+                _logger.LogWarning("The claim decision email for user {UserId} was not sent.", userId);
+        }
+
         public async Task<IEnumerable<Notification>> GetUserNotificationsAsync(Guid userId)
         {
             return await _notificationRepository.FindAsync(n => n.UserId == userId);

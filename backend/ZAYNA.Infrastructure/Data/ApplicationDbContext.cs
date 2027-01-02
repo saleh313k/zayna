@@ -30,6 +30,8 @@ public class ApplicationDbContext : DbContext
     public DbSet<OTPVerification> OTPVerifications { get; set; }
     public DbSet<SocialAuthProvider> SocialAuthProviders { get; set; }
     public DbSet<EmailOutboxMessage> EmailOutbox { get; set; }
+    public DbSet<SalonClaim> SalonClaims { get; set; }
+    public DbSet<SalonClaimAudit> SalonClaimAudits { get; set; }
     public DbSet<PublicSalon> PublicSalons => Set<PublicSalon>();
 
 
@@ -239,6 +241,40 @@ public class ApplicationDbContext : DbContext
             entity.Property(e => e.DedupeKey).HasMaxLength(64).IsRequired();
             entity.HasIndex(e => e.DedupeKey).IsUnique();
             entity.HasIndex(e => new { e.Status, e.NextAttemptAt });
+        });
+
+        // Salon claims: the database guarantees one salon per listing and one open claim per listing and per user.
+        modelBuilder.Entity<Salon>(entity =>
+        {
+            entity.Property(e => e.WhatsAppNumber).HasMaxLength(20);
+            entity.HasIndex(e => e.PublicSalonId).IsUnique().HasFilter("[PublicSalonId] IS NOT NULL");
+            entity.HasOne<PublicSalon>().WithMany().HasForeignKey(e => e.PublicSalonId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<SalonClaim>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.ClaimantName).HasMaxLength(100).IsRequired();
+            entity.Property(e => e.ClaimantPhone).HasMaxLength(30).IsRequired();
+            entity.Property(e => e.BusinessName).HasMaxLength(200).IsRequired();
+            entity.Property(e => e.City).HasMaxLength(100);
+            entity.Property(e => e.Note).HasMaxLength(1000);
+            entity.Property(e => e.VerificationCodeHash).HasMaxLength(64).IsRequired();
+            entity.Property(e => e.DecisionReason).HasMaxLength(500);
+            entity.Property(e => e.RowVersion).IsRowVersion();
+            entity.HasIndex(e => e.PublicSalonId).IsUnique().HasFilter("[Status] = 0");
+            entity.HasIndex(e => e.ClaimantUserId).IsUnique().HasFilter("[Status] = 0");
+            entity.HasOne<PublicSalon>().WithMany().HasForeignKey(e => e.PublicSalonId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<User>().WithMany().HasForeignKey(e => e.ClaimantUserId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<SalonClaimAudit>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Action).HasMaxLength(40).IsRequired();
+            entity.Property(e => e.Details).HasMaxLength(1000);
+            entity.HasIndex(e => e.ClaimId);
+            entity.HasOne<SalonClaim>().WithMany().HasForeignKey(e => e.ClaimId).OnDelete(DeleteBehavior.Restrict);
         });
 
         // Review

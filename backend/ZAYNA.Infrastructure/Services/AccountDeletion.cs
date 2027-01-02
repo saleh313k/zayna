@@ -35,6 +35,23 @@ namespace ZAYNA.Infrastructure.Services
             if (!string.IsNullOrWhiteSpace(email))
                 await context.EmailOutbox.Where(m => m.ToEmail == email).ExecuteDeleteAsync();
 
+            // Claims keep their history but lose the personal details; an open claim is withdrawn.
+            foreach (var claim in await context.SalonClaims.Where(c => c.ClaimantUserId == user.Id).ToListAsync())
+            {
+                claim.ClaimantName = string.Empty;
+                claim.ClaimantPhone = string.Empty;
+                claim.Note = null;
+                if (claim.Status != SalonClaimStatus.Pending) continue;
+
+                claim.Status = SalonClaimStatus.Cancelled;
+                claim.DecidedAt = DateTime.UtcNow;
+                context.SalonClaimAudits.Add(new SalonClaimAudit
+                {
+                    ClaimId = claim.Id, ActorUserId = user.Id, Action = "Cancelled",
+                    Details = "Account deleted.", CreatedAt = DateTime.UtcNow
+                });
+            }
+
             if (customer != null)
             {
                 context.LoyaltyPointsHistory.RemoveRange(
