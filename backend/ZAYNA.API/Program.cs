@@ -18,6 +18,7 @@ using ZAYNA.Core.Entities;
 using ZAYNA.Core.Interfaces;
 using ZAYNA.Infrastructure.Data;
 using ZAYNA.Infrastructure.Services;
+using ZAYNA.Infrastructure.WhatsApp;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -254,7 +255,8 @@ if (trustForwardedHeaders)
 
 // Health: /health/live = the process answers; /health/ready = it can also reach the database.
 builder.Services.AddHealthChecks()
-    .AddCheck<DatabaseHealthCheck>("database", tags: new[] { "ready" });
+    .AddCheck<DatabaseHealthCheck>("database", tags: new[] { "ready" })
+    .AddCheck<WhatsAppWorkerHealthCheck>("whatsapp-worker", tags: new[] { "whatsapp" });
 
 // Register Services
 builder.Services.AddScoped(typeof(IRepository<>), typeof(GenericRepository<>));
@@ -298,6 +300,9 @@ builder.Services.AddScoped<IEmailVerificationService, EmailVerificationService>(
 builder.Services.AddHostedService<NotificationScheduler>();
 
 
+// WhatsApp AI booking assistant (webhooks, Meta Cloud API, AI provider, background processing)
+builder.Services.AddWhatsAppAssistant(builder.Configuration);
+
 // HttpClient for external APIs
 builder.Services.AddHttpClient();
 
@@ -336,6 +341,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
 app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false });
+app.MapHealthChecks("/health/whatsapp", new HealthCheckOptions { Predicate = check => check.Tags.Contains("whatsapp") });
 app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = check => check.Tags.Contains("ready") });
 // ---------------------------------------------------------------------------------------------
 // Database migrations

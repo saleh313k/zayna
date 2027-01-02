@@ -358,6 +358,11 @@ window, horizon, auto-confirm) can be added as `Booking__MinLeadMinutes`, `Booki
 
 ---
 
+### WhatsApp assistant (optional)
+
+Variables, Meta checklist, health check and rollback: [WHATSAPP_ASSISTANT.md](WHATSAPP_ASSISTANT.md). Keep
+`WHATSAPP_TOKEN_KEY` backed up separately from the database.
+
 ## 14. Security checklist
 
 - [ ] Firewall allows only 22, 80, 443 (tcp) and 443 (udp); `1433` and `8080` are not reachable from outside

@@ -104,6 +104,7 @@ namespace ZAYNA.Core.Enums
         SalonNewBooking = 6,
         SalonBookingCancelled = 7,
         BookingRescheduled = 8,
-        SalonClaimDecision = 9
+        SalonClaimDecision = 9,
+        WhatsAppHandoff = 20
     }
 }

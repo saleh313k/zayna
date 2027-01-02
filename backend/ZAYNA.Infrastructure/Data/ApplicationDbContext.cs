@@ -4,6 +4,7 @@
 using Core.Entities;
 using Microsoft.EntityFrameworkCore;
 using ZAYNA.Core.Entities;
+using ZAYNA.Core.WhatsApp;
 
 namespace ZAYNA.Infrastructure.Data;
 
@@ -33,11 +34,15 @@ public class ApplicationDbContext : DbContext
     public DbSet<SalonClaim> SalonClaims { get; set; }
     public DbSet<SalonClaimAudit> SalonClaimAudits { get; set; }
     public DbSet<PublicSalon> PublicSalons => Set<PublicSalon>();
+    public DbSet<WhatsAppConnection> WhatsAppConnections => Set<WhatsAppConnection>();
+    public DbSet<WhatsAppConversation> WhatsAppConversations => Set<WhatsAppConversation>();
+    public DbSet<WhatsAppMessage> WhatsAppMessages => Set<WhatsAppMessage>();
 
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+        ZAYNA.Infrastructure.WhatsApp.WhatsAppModel.Configure(modelBuilder);
 
         // User
         modelBuilder.Entity<User>(entity =>

@@ -1,6 +1,6 @@
 // src/components/common/Sidebar.jsx
 import { Link, useLocation } from 'react-router-dom';
-import { FiHome, FiCalendar, FiUsers, FiSettings, FiLogOut, FiMenu, FiX, FiCheckCircle, FiScissors, FiMapPin, FiStar, FiBarChart2, FiShield } from 'react-icons/fi';
+import { FiHome, FiCalendar, FiUsers, FiSettings, FiLogOut, FiMenu, FiX, FiCheckCircle, FiScissors, FiMapPin, FiStar, FiBarChart2, FiShield, FiMessageCircle } from 'react-icons/fi';
 import { useState, useEffect } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTranslation } from 'react-i18next';
@@ -40,6 +40,7 @@ const Sidebar = () => {
     SALON: [
       { icon: FiHome, label: t('salon.dashboard'), path: '/salon/dashboard' },
       { icon: FiCalendar, label: t('salon.appointments'), path: '/salon/appointments' },
+      { icon: FiMessageCircle, label: t('whatsapp.menu'), path: '/salon/whatsapp' },
       { icon: FiScissors, label: t('salon.services'), path: '/salon/services' },
       { icon: FiUsers, label: t('salon.stylists'), path: '/salon/stylists' },
       { icon: FiMapPin, label: t('owner.branchesTitle', 'Branches & hours'), path: '/salon/branches' },
