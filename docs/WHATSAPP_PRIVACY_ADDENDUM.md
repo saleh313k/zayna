@@ -4,6 +4,26 @@
 and your contracts, then add it to `frontend/src/components/public/legal/legalContent.js`.
 Replace the bracketed items. `90` is the default `WhatsApp:RetentionDays`.
 
+## Data inventory (internal, describes the code)
+| Data | Stored | Sent to AI provider | Removed |
+|---|---|---|---|
+| Phone number, if WhatsApp shares it | conversation row; booking note | not from the stored field; typed numbers are masked where detected | chat deletion or retention; note is kept while an appointment is upcoming |
+| WhatsApp user id (BSUID), profile name | conversation row; name also on the guest customer | no | same |
+| Message text | message rows, **unencrypted** | up to 20 messages from the last 24 hours | retention (90 days) or chat deletion |
+| Bookings | normal booking records | service, time, staff and booking number of that customer | kept as salon records |
+| Meta account and number ids | connection row | no | overwritten on reconnect; row stays after disconnect |
+| Access token | connection row, AES-256-GCM | no | cleared on disconnect |
+
+**Access:** the salon's owner account sees only its own chats. Anyone with database or backup access can read
+message text, so limit both.
+
+**Salon owner responsibilities (put in the salon terms):** tell customers an automated assistant answers; keep
+sensitive data (health, payment cards) out of custom instructions and replies; protect the owner account; handle
+access and deletion requests, using "Delete chat"; keep to Meta's WhatsApp Business rules.
+
+No claim is made here about how the AI provider handles or trains on data: that depends on the provider's terms and
+your account settings, which have not been checked.
+
 ## English
 **Messaging a salon on WhatsApp.** When you message a salon that uses ZAYNA, we receive your WhatsApp profile name,
 a WhatsApp user identifier, your phone number if WhatsApp shares it, your messages, and delivery status. We use
