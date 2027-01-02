@@ -36,7 +36,7 @@ namespace ZAYNA.Tests.Integration
                 idToken == "admin" ? new GoogleIdentity("admin-subject", AdminEmail, true, "Admin") : null);
         }
 
-        public static async Task<ApiHost> CreateAsync()
+        public static async Task<ApiHost> CreateAsync(ISalonClock? clock = null)
         {
             var database = await TestDatabase.CreateAsync();
             var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(web =>
@@ -47,7 +47,11 @@ namespace ZAYNA.Tests.Integration
                 web.UseSetting("Admin:Email", AdminEmail);
                 web.UseSetting("Notifications:RemindersEnabled", "false");
                 web.UseSetting("Proxy:TrustForwardedHeaders", "true"); // lets each test client have its own address
-                web.ConfigureTestServices(services => services.AddScoped<IGoogleTokenVerifier, FakeGoogle>());
+                web.ConfigureTestServices(services =>
+                {
+                    services.AddScoped<IGoogleTokenVerifier, FakeGoogle>();
+                    if (clock != null) services.AddSingleton(clock); // the last registration wins
+                });
             });
             return new ApiHost(database, factory);
         }

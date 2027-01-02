@@ -69,11 +69,26 @@ Unclaimed, imported listing:
 - `GET /api/salon`, `/api/salon/{id}`: `phoneNumber` follows the rule; `email` is now always `""`.
 - `GET /api/publicSalons/search` no longer matches phone numbers.
 
-## Scope of `showPhonePublicly`
-It controls what the **public directory and profile** endpoints and booking-options return. It does **not** currently
-control the salon phone in a customer's **own booking details** (`booking.salon.phone` on the booking endpoints): a
-signed-in customer with a booking sees the salon's contact phone whether or not the switch is on. This is a deliberate
-decision for now. Do not describe the switch to owners as hiding their number from customers who have booked.
+## Phone in booking responses
+`booking.salon.phone` (create, reschedule, `GET /api/booking/{id}`, `my-bookings`, salon and owner lists) does **not**
+depend on `showPhonePublicly`. It depends on who is asking and on the booking. The server applies this, so a client
+never receives a number it should not show.
+
+| Viewer | Booking | `salon.phone` |
+|---|---|---|
+| Customer who owns it | Active: `Pending`, `Confirmed` or `InProgress`, and the appointment has not ended | Salon's contact phone |
+| Customer who owns it | `Cancelled`, `Completed`, `NoShow`, or the end time has passed | `null` |
+| Another customer | Any | Booking not returned (404) |
+| Not signed in | Any | 401 |
+| Owning salon, the assigned stylist, admin | Any | Salon's contact phone |
+| Another salon | Any | Booking not returned (404) |
+
+- "Ended" means `bookingDate` + `endTime` is not later than the current salon-local time. A booking left `Confirmed`
+  or `InProgress` after that time is treated as past.
+- An active booking shows the phone even if the salon has since been suspended, so the customer can still reach it.
+- `showPhonePublicly` governs only public data: directory, profile and booking-options. Do not tell owners that it
+  hides their number from customers with an upcoming booking.
+- Booking emails do not include the salon's phone.
 
 ## Owner settings
 `GET /api/owner/salon` adds `salon.showPhonePublicly` and `salon.whatsAppNumber`.
