@@ -90,7 +90,7 @@ namespace Zayna.API.Controllers
             page = Math.Clamp(page, 1, 10_000);
             pageSize = Math.Clamp(pageSize, 1, 50);
             var (items, total) = await _claims.ListAsync(status, page, pageSize);
-            return Ok(new { success = true, claims = items.Select(i => ClaimView.Summary(i.Claim, i.Listing)), total, page, pageSize });
+            return Ok(new { success = true, claims = items.Select(i => ClaimView.Summary(i.Claim, i.Listing, forAdmin: true)), total, page, pageSize });
         }
 
         [HttpGet("{id:guid}")]
@@ -100,7 +100,7 @@ namespace Zayna.API.Controllers
             return Ok(new
             {
                 success = true,
-                claim = ClaimView.Summary(claim, listing),
+                claim = ClaimView.Summary(claim, listing, forAdmin: true),
                 verificationAttempts = claim.VerificationAttempts,
                 history = history.Select(h => new { h.Action, h.ActorUserId, h.Details, h.CreatedAt })
             });
@@ -163,12 +163,13 @@ namespace Zayna.API.Controllers
     internal static class ClaimView
     {
         /// <summary>Never includes the verification code hash.</summary>
-        public static object Summary(SalonClaim c, PublicSalon listing) => new
+        public static object Summary(SalonClaim c, PublicSalon listing, bool forAdmin = false) => new
         {
             id = c.Id,
             publicSalonId = c.PublicSalonId,
             listingName = listing.Name,
-            listingPhone = listing.Phone,
+            // Anyone can file a claim, so only admins (who make the call) get the listing's number.
+            listingPhone = forAdmin ? listing.Phone : null,
             listingAddress = listing.Address,
             claimantName = c.ClaimantName,
             claimantPhone = c.ClaimantPhone,

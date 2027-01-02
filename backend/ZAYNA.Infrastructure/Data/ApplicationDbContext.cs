@@ -246,6 +246,7 @@ public class ApplicationDbContext : DbContext
         // Salon claims: the database guarantees one salon per listing and one open claim per listing and per user.
         modelBuilder.Entity<Salon>(entity =>
         {
+            entity.Property(e => e.WhatsAppNumber).HasMaxLength(20);
             entity.HasIndex(e => e.PublicSalonId).IsUnique().HasFilter("[PublicSalonId] IS NOT NULL");
             entity.HasOne<PublicSalon>().WithMany().HasForeignKey(e => e.PublicSalonId).OnDelete(DeleteBehavior.Restrict);
         });

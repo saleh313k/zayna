@@ -88,6 +88,16 @@ namespace ZAYNA.Tests.Integration
             return (await SignInAsync(email), user.Id, email);
         }
 
+        /// <summary>Signs in a user that a test seeded directly (without a password).</summary>
+        public async Task<HttpClient> SignInAsSeededAsync(Guid userId)
+        {
+            await using var context = Database.NewContext();
+            var user = await context.Users.FindAsync(userId);
+            user!.PasswordHash = BCrypt.Net.BCrypt.EnhancedHashPassword(Password, 4);
+            await context.SaveChangesAsync();
+            return await SignInAsync(user.Email!);
+        }
+
         public async Task<HttpClient> SignInAsync(string email)
         {
             var client = Anonymous();

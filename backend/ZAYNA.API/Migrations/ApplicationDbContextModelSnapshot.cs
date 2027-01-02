@@ -558,6 +558,9 @@ namespace ZAYNA.API.Migrations
                     b.Property<string>("SalonNameAr")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<bool>("ShowPhonePublicly")
+                        .HasColumnType("bit");
+
                     b.Property<int>("TotalReviews")
                         .HasColumnType("int");
 
@@ -569,6 +572,13 @@ namespace ZAYNA.API.Migrations
 
                     b.Property<Guid>("UserId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("WhatsAppConfirmedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("WhatsAppNumber")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
 
                     b.HasKey("Id");
 

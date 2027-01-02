@@ -13,6 +13,11 @@ namespace ZAYNA.Core.Entities
         //public string? LogoUrl { get; set; }
         public string? ContactPhone { get; set; }
         public string? ContactEmail { get; set; }
+
+        // Public-display consent, both set only by the owner (see PublicContact).
+        public bool ShowPhonePublicly { get; set; }
+        public string? WhatsAppNumber { get; set; }
+        public DateTime? WhatsAppConfirmedAt { get; set; }
         public string? FacebookUrl { get; set; }
         public string? InstagramUrl { get; set; }
         public string? TwitterUrl { get; set; }

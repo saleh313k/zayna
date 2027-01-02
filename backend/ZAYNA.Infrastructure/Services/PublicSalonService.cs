@@ -39,8 +39,8 @@ namespace ZAYNA.Infrastructure.Services
                 .Where(x =>
                     (x.Name != null && x.Name.Contains(q)) ||
                     (x.NameAr != null && x.NameAr.Contains(q)) ||
-                    (x.Address != null && x.Address.Contains(q)) ||
-                    (x.Phone != null && x.Phone.Contains(q)))
+                    // Not the phone: matching it would reveal numbers that are not public.
+                    (x.Address != null && x.Address.Contains(q)))
                 .ToListAsync());
         }
 
@@ -72,6 +72,16 @@ namespace ZAYNA.Infrastructure.Services
                     ListingId = s.PublicSalonId!.Value,
                     s.Id,
                     s.SalonNameAr,
+                    s.IsVerified,
+                    s.ShowPhonePublicly,
+                    s.ContactPhone,
+                    s.WhatsAppNumber,
+                    s.WhatsAppConfirmedAt,
+                    UpdatedAt = s.UpdatedAt,
+                    BranchesUpdatedAt = s.Branches.Max(b => (DateTime?)b.UpdatedAt),
+                    ServicesUpdatedAt = s.Services.Max(v => (DateTime?)v.UpdatedAt),
+                    StylistsUpdatedAt = s.Stylists.Max(st => (DateTime?)st.UpdatedAt),
+                    Categories = s.Services.Where(v => v.IsActive && v.Category != null).Select(v => v.Category).ToList(),
                     City = s.Branches.Where(b => b.IsActive).Select(b => b.City).FirstOrDefault(),
                     // Same rule as the booking catalog.
                     Bookable = s.IsVerified && s.Stylists.Any(st => st.IsActive && st.BranchId != null &&
@@ -93,7 +103,17 @@ namespace ZAYNA.Infrastructure.Services
                     Address = x.Address,
                     Lat = x.Lat,
                     Lng = x.Lng,
-                    Phone = x.Phone,
+                    // The imported number is never published: nobody has given permission for it.
+                    Phone = salon == null ? null
+                        : PublicContact.Phone(salon.IsVerified, salon.ShowPhonePublicly, salon.ContactPhone),
+                    WhatsAppNumber = salon == null ? null
+                        : PublicContact.WhatsApp(salon.IsVerified, salon.WhatsAppNumber, salon.WhatsAppConfirmedAt),
+                    Categories = salon?.IsVerified != true ? new List<string>()
+                        : salon.Categories.Select(c => c!.Trim()).Where(c => c.Length > 0)
+                            .Distinct(StringComparer.OrdinalIgnoreCase)
+                            .OrderBy(c => c, StringComparer.OrdinalIgnoreCase).ToList(),
+                    UpdatedAt = Latest(x.UpdatedAt ?? x.CreatedAt, salon?.UpdatedAt, salon?.BranchesUpdatedAt,
+                        salon?.ServicesUpdatedAt, salon?.StylistsUpdatedAt),
                     Website = x.Website,
                     PhotoURL = x.PhotoURL,
                     OpeningHours = x.OpeningHours,
@@ -104,6 +124,13 @@ namespace ZAYNA.Infrastructure.Services
                     SalonId = salon?.Bookable == true ? salon.Id : null
                 };
             }).ToList();
+        }
+
+        // Stored as UTC; marked as such so that it serialises with "Z". Null when no date was ever recorded.
+        private static DateTime? Latest(params DateTime?[] values)
+        {
+            var latest = values.Max();
+            return latest is null || latest.Value.Year < 2000 ? null : DateTime.SpecifyKind(latest.Value, DateTimeKind.Utc);
         }
     }
 }

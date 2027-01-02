@@ -124,7 +124,9 @@ namespace Zayna.API.Controllers
                     AboutAr = salon.AboutTextAr,
                     Phone = salon.ContactPhone,
                     Email = salon.ContactEmail,
-                    salon.IsVerified
+                    salon.IsVerified,
+                    salon.ShowPhonePublicly,
+                    WhatsAppNumber = salon.WhatsAppConfirmedAt != null ? salon.WhatsAppNumber : null
                 },
                 branches = branches.Select(b => new
                 {
@@ -208,7 +210,33 @@ namespace Zayna.API.Controllers
                 catch (FormatException) { return Invalid("Please enter a valid contact email."); }
             }
 
+            // Public-display consent. Fields that are not sent stay as they are.
+            string? whatsApp = null;
+            if (!string.IsNullOrWhiteSpace(r.WhatsAppNumber))
+            {
+                whatsApp = PublicContact.NormalizeWhatsApp(r.WhatsAppNumber);
+                if (whatsApp == null) return Invalid("WhatsApp number must be international, for example +96890000000.");
+            }
+
             var salon = await _context.Salons.FirstAsync(s => s.Id == salonId.Value);
+
+            if (r.WhatsAppNumber != null)
+            {
+                if (whatsApp == null)
+                {
+                    salon.WhatsAppNumber = null;
+                    salon.WhatsAppConfirmedAt = null;
+                }
+                else if (whatsApp != salon.WhatsAppNumber || salon.WhatsAppConfirmedAt == null)
+                {
+                    if (r.ConfirmWhatsAppNumber != true)
+                        return Invalid("Confirm that this WhatsApp number may be shown publicly.");
+                    salon.WhatsAppNumber = whatsApp;
+                    salon.WhatsAppConfirmedAt = DateTime.UtcNow;
+                }
+            }
+
+            if (r.ShowPhonePublicly != null) salon.ShowPhonePublicly = r.ShowPhonePublicly.Value;
             salon.SalonName = name;
             salon.SalonNameAr = Clean(r.NameAr);
             salon.AboutText = Clean(r.About);
@@ -706,7 +734,8 @@ namespace Zayna.API.Controllers
         }
     }
 
-    public record SalonProfileRequest(string? Name, string? NameAr, string? About, string? AboutAr, string? Phone, string? Email);
+    public record SalonProfileRequest(string? Name, string? NameAr, string? About, string? AboutAr, string? Phone, string? Email,
+        bool? ShowPhonePublicly = null, string? WhatsAppNumber = null, bool? ConfirmWhatsAppNumber = null);
     public record BranchRequest(string? Name, string? NameAr, string? AddressLine, string? City, string? PhoneNumber, bool? IsActive);
     public record WorkingHoursEntry(int Day, TimeSpan OpenTime, TimeSpan CloseTime, bool IsClosed);
     public record ServiceRequest(string? Name, string? NameAr, string? Description, string? DescriptionAr, string? Category,

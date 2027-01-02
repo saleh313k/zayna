@@ -34,6 +34,8 @@ Submit errors: `VALIDATION_FAILED` 400, `EMAIL_NOT_VERIFIED` 403, `CLAIM_NOT_ALL
 | `POST /api/admin/claims/{id}/approve` | `{reason?}` | `{success, salonId, message}` |
 | `POST /api/admin/claims/{id}/reject` | `{reason}` | `{success, message}` |
 
+`listingPhone` is filled for admins only; it is null on `/api/claims/mine`.
+
 `Claim`: `{id, publicSalonId, listingName, listingPhone, listingAddress, claimantName, claimantPhone, businessName,
 city, note, status, verificationStatus, verificationMethod, decisionReason, salonId, createdAt, expiresAt, decidedAt}`.
 `status`: `Pending | Approved | Rejected | Cancelled | Expired`.
@@ -87,3 +89,4 @@ This document is the source of truth. The calls in `claimService.js` do not exis
 `claimantEmail` is not returned. `SalonShowcase.jsx` and `SalonList.jsx` show the claim link whenever `!isActive`;
 they must also require `!isClaimed`.
 
+Public phone, WhatsApp, categories and `updatedAt` rules: see `PUBLIC_SALONS_API.md`.
