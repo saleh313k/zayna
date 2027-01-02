@@ -79,3 +79,6 @@ backups/
 .deploy-history
 *.log
 saleh.bak
+
+dist-mocked/
+test-results/
