@@ -4,20 +4,18 @@
 // ============================================
 import { salonPath } from '../../utils/seo';
 import React, { useState, useEffect } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { salonService } from '../../services/salonService';
 import { bookingService } from '../../services/bookingService';
 import { formatMoney, localized } from '../../utils/bookingFormat';
 import Layout from '../common/Layout';
 import { FiMapPin, FiPhone, FiStar } from 'react-icons/fi';
-import { useAuth } from '../../contexts/AuthContext';
 import { bookingPath, listingCity, listingName } from '../../utils/directory';
 
 
 const SalonList = () => {
   const { t, i18n } = useTranslation();
-  const { user } = useAuth();
 
   const [salons, setSalons] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -25,7 +23,6 @@ const SalonList = () => {
   const [loadError, setLoadError] = useState(false);
   const [params, setParams] = useSearchParams();
   const city = params.get('city') || '';
-  const [revealedPhones, setRevealedPhones] = useState({});
   // Registered, approved salons that can be booked online with Zayna (separate from the directory below).
   const [bookable, setBookable] = useState([]);
 
@@ -36,21 +33,11 @@ const SalonList = () => {
       .catch(() => alive && setBookable([])); // the directory below still works if this fails
     return () => { alive = false; };
   }, []);
-  const navigate = useNavigate();
 
   useEffect(() => {
     fetchSalons();
   }, []);
 
-  const handleRevealPhone = (salonId) => {
-    setRevealedPhones((prev) => ({
-      ...prev,
-      [salonId]: true,
-    }));
-
-    // اینجا بعدا میتونی API آمار بزنی
-    // analyticsService.trackPhoneClick(salonId)
-  };
   const fetchSalons = async () => {
     setLoading(true);
     setLoadError(false);
@@ -220,30 +207,10 @@ const SalonList = () => {
                   )}
 
                   {salon.phone && (
-                    <button
-                      type="button"
-                      className="flex items-center text-start"
-                      onClick={() => {
-                        if (!user) {
-                          navigate('/login?redirect=salons');
-                          return;
-                        }
-                        handleRevealPhone(salon.id);
-                      }}
-                    >
-                      <FiPhone className="me-2 flex-shrink-0" />
-                      {!user ? (
-                        <span className="text-gray-500 hover:text-primary transition">
-                          ***** {t('auth.loginToView')}
-                        </span>
-                      ) : revealedPhones[salon.id] ? (
-                        <span className="font-medium">{salon.phone}</span>
-                      ) : (
-                        <span className="tracking-widest text-gray-500 hover:text-primary transition">
-                          ***** {t('salon.clickToShowNumber')}
-                        </span>
-                      )}
-                    </button>
+                    <a href={`tel:${salon.phone}`} className="flex items-center text-start hover:text-primary">
+                      <FiPhone size={13} className="me-2 flex-shrink-0" />
+                      <bdi dir="ltr">{salon.phone}</bdi>
+                    </a>
                   )}
                 </div>
 

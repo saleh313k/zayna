@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { FiArrowRight, FiChevronLeft, FiChevronRight, FiMapPin, FiPhone, FiScissors, FiSearch, FiStar } from 'react-icons/fi';
-import { useAuth } from '../../contexts/AuthContext';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { salonService } from '../../services/salonService';
 import { bookingPath } from '../../utils/directory';
@@ -11,14 +10,11 @@ import { Reveal, Eyebrow } from './ui';
 
 export default function SalonShowcase() {
   const { t } = useTranslation();
-  const { user } = useAuth();
-  const navigate = useNavigate();
 
   const { language: lang } = useLanguage();
   const [salons, setSalons] = useState([]);
   const [salonsLoading, setSalonsLoading] = useState(true);
   const [salonSearch, setSalonSearch] = useState("");
-  const [revealedPhones, setRevealedPhones] = useState({});
   const [salonError, setSalonError] = useState(false);
 
   const isAr = lang === "ar";
@@ -62,17 +58,6 @@ export default function SalonShowcase() {
     [isAr]
   );
 
-  const handleRevealPhone = (salonId) => {
-    if (!user) {
-      navigate("/login?redirect=salons");
-      return;
-    }
-
-    setRevealedPhones((prev) => ({
-      ...prev,
-      [salonId]: true,
-    }));
-  };
 
   const filteredSalons = salons.filter((salon) => {
     const q = salonSearch.trim().toLowerCase();
@@ -241,28 +226,10 @@ export default function SalonShowcase() {
                     </div>
 
                     {salon.phone && (
-                      <div
-                        className="zy-phone"
-                        onClick={() => handleRevealPhone(salon.id)}
-                        role="button"
-                        tabIndex={0}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter" || e.key === " ") {
-                            handleRevealPhone(salon.id);
-                          }
-                        }}
-                      >
-                        <FiPhone size={13} />
-                        {!user ? (
-                          <span>
-                            ***** {t("auth.loginToView")}
-                          </span>
-                        ) : revealedPhones[salon.id] ? (
-                          <span style={{ fontWeight: 700 }}>{salon.phone}</span>
-                        ) : (
-                          <span>***** {t("salon.clickToShowNumber")}</span>
-                        )}
-                      </div>
+                      <a href={`tel:${salon.phone}`} className="zy-phone">
+                        <FiPhone size={13} className="me-2 flex-shrink-0" />
+                        <bdi dir="ltr">{salon.phone}</bdi>
+                      </a>
                     )}
 
                     <div className="zy-salon-footer">

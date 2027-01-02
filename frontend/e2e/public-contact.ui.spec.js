@@ -18,6 +18,7 @@ const open = async (page, lang, path, json) => {
 for (const [label, fields, calls, chats] of [
   ['unclaimed, no numbers', {}, 0, 0],
   ['phone enabled', { phone: '+96890000000' }, 2, 0],
+  ['phone and WhatsApp null', { phone: null, whatsAppNumber: null, isClaimed: true }, 0, 0],
   ['WhatsApp confirmed', { whatsAppNumber: '+96891111111' }, 0, 1],
 ]) {
   test(`salon page: ${label}`, async ({ page }) => {
@@ -45,5 +46,30 @@ for (const lang of ['en', 'ar']) {
     await page.locator('form button[type="submit"]').click();
     await expect.poll(() => sent).toMatchObject({ showPhonePublicly: true, whatsAppNumber: '+968 9111 1111', confirmWhatsAppNumber: true });
     await expect(page.locator('html')).toHaveAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
+  });
+}
+
+for (const path of ['/salons', '/']) {
+  for (const phone of ['+96890000000', null]) {
+    test(`cards on ${path} with phone ${phone}`, async ({ page }) => {
+      await open(page, 'en', path, (r) => r.fulfill({ json: [{ ...listing, phone }] }));
+      await expect(page.getByText('Rose').first()).toBeVisible();
+      await expect(page.locator('a[href="tel:+96890000000"]')).toHaveCount(phone ? 1 : 0);
+    });
+  }
+}
+
+for (const [label, status, date, shown] of [['active', 1, '2099-01-01', 1], ['cancelled', 4, '2099-01-01', 0], ['past', 1, '2020-01-01', 0]]) {
+  test(`booking details phone: ${label}`, async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem('token', 'e2e');
+      localStorage.setItem('user', JSON.stringify({ userId: 'e2e', role: 3 }));
+    });
+    const booking = { id: 'b', status, bookingDate: date, startTime: '10:00', endTime: '11:00', price: 5, totalPrice: 5,
+      salon: { id: 's', name: 'Rose', phone: '+96890000000' }, branch: {}, stylist: { name: 'Mona' }, service: { name: 'Haircut' } };
+    await page.route(/\/api\//, (r) => r.fulfill({ json: { success: true, booking } }));
+    await page.goto('/booking/b');
+    await expect(page.getByText('Haircut').first()).toBeVisible();
+    await expect(page.locator('a[href="tel:+96890000000"]')).toHaveCount(shown);
   });
 }

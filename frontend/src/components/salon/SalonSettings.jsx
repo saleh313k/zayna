@@ -75,6 +75,7 @@ const ProfileForm = ({ salon }) => {
             <input type="checkbox" name="showPhonePublicly" checked={form.showPhonePublicly} onChange={change} />
             <span>{t('owner.showPhone')}</span>
           </label>
+          <p className="text-sm text-gray-500">{t('owner.showPhoneHint')}</p>
           <Field label={t('owner.whatsApp')} htmlFor="p-whatsapp">
             <input id="p-whatsapp" name="whatsAppNumber" type="tel" dir="ltr" placeholder="+96890000000" maxLength={20} value={form.whatsAppNumber} onChange={change} className="input-field" />
           </Field>

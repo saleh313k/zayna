@@ -794,7 +794,8 @@
     "showPhone": "Show my contact phone publicly",
     "whatsApp": "Public WhatsApp number (optional)",
     "whatsAppHint": "Use the international format. Leave empty to remove it.",
-    "confirmWhatsApp": "I confirm this WhatsApp number may be shown publicly."
+    "confirmWhatsApp": "I confirm this WhatsApp number may be shown publicly.",
+    "showPhoneHint": "This controls your public pages. Customers with an active booking can still see your salon’s contact number, even when this is off."
   },
   "reviews": {
     "title": "Reviews",

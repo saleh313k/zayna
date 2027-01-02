@@ -130,7 +130,8 @@ const BookingDetails = () => {
               {t('salon.getDirections', 'Get Directions')}
             </a>
           )}
-          {booking.salon.phone && (
+          {/* The API must withhold the number too; this only keeps the screen consistent with that rule. */}
+          {booking.salon.phone && booking.status <= 2 && String(booking.bookingDate).slice(0, 10) >= new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Muscat' }) && (
             <Detail icon={FiPhone} label={t('bookingDetails.salonPhone', 'Salon phone')}
               value={<a className="text-primary hover:underline" href={`tel:${booking.salon.phone}`}>{booking.salon.phone}</a>} />
           )}
