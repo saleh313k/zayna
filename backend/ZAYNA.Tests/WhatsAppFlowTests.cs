@@ -133,7 +133,7 @@ public class WhatsAppFlowTests
         await w.SayAsync("OM.c", "مرحبا");
         Assert.Equal(ConversationMode.Human, (await w.Db().WhatsAppConversations.AsNoTracking().SingleAsync()).Mode);
         Assert.Contains("حوّلت", w.Api.Last.Text);
-        Assert.Single(await w.Db().Notifications.AsNoTracking().ToListAsync());
+        Assert.Equal(NotificationType.WhatsAppHandoff, (await w.Db().Notifications.AsNoTracking().SingleAsync()).Type);
     }
 
     [SqlServerFact]

@@ -244,7 +244,7 @@ public class ConversationProcessor
         var owner = await _db.Salons.AsNoTracking().Where(s => s.Id == conversation.SalonId).Select(s => s.UserId).FirstOrDefaultAsync(ct);
         _db.Notifications.Add(new Notification
         {
-            Id = Guid.NewGuid(), UserId = owner, Type = NotificationType.General,
+            Id = Guid.NewGuid(), UserId = owner, Type = NotificationType.WhatsAppHandoff,
             Title = "WhatsApp customer waiting", TitleAr = "عميل واتساب بانتظارك",
             Message = "A conversation needs a member of your team.", MessageAr = "هناك محادثة تحتاج أحد موظفيك."
         });
