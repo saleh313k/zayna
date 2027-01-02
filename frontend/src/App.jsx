@@ -41,6 +41,7 @@ const StylistManagement = lazy(() => import('./components/salon/StylistManagemen
 const SalonServices = lazy(() => import('./components/salon/Services'));
 const BranchManagement = lazy(() => import('./components/salon/BranchManagement'));
 const SalonSettings = lazy(() => import('./components/salon/SalonSettings'));
+const WhatsAppAssistant = lazy(() => import('./components/whatsapp/WhatsAppAssistant'));
 const AdminDashboard = lazy(() => import('./components/admin/Dashboard'));
 const Reports = lazy(() => import('./components/admin/Reports'));
 const Users = lazy(() => import('./components/admin/Users'));
@@ -159,6 +160,7 @@ function App() {
                 <Route path="/salon/stylists" element={<StylistManagement />} />
                 <Route path="/salon/branches" element={<BranchManagement />} />
                 <Route path="/salon/settings" element={<SalonSettings />} />
+                <Route path="/salon/whatsapp" element={<WhatsAppAssistant />} />
               </Route>
 
               {/* Admin Routes: one layout route guarantees the sidebar on EVERY admin page */}

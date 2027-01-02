@@ -103,6 +103,8 @@ namespace ZAYNA.Core.Enums
         // For salon owners (stored as an int column: adding members needs no migration)
         SalonNewBooking = 6,
         SalonBookingCancelled = 7,
-        BookingRescheduled = 8
+        BookingRescheduled = 8,
+        // 9 is used on the integration branch (SalonClaimDecision).
+        WhatsAppHandoff = 20
     }
 }

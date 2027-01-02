@@ -86,7 +86,8 @@ const NotificationBell = () => {
       notificationService.markRead(n.id).catch(refreshCount);
     }
     setOpen(false);
-    if (user.role === ROLES.SALON) navigate('/salon/appointments');
+    if (n.type === 20 || n.type === 'WhatsAppHandoff') navigate('/salon/whatsapp');
+    else if (user.role === ROLES.SALON) navigate('/salon/appointments');
     else if (n.bookingId) navigate(`/booking/${n.bookingId}`);
   };
 
