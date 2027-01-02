@@ -16,11 +16,31 @@ public class WhatsAppWorker : BackgroundService
     /// <summary>When the loop last came round; read by the health check.</summary>
     public static DateTime LastCycleUtc { get; private set; } = DateTime.UtcNow;
 
+    /// <summary>After a key change (with the previous key still configured), re-encrypts stored tokens.</summary>
+    private async Task RotateTokensAsync(CancellationToken ct)
+    {
+        using var scope = _scopes.CreateScope();
+        var config = scope.ServiceProvider.GetRequiredService<IConfiguration>();
+        if (string.IsNullOrWhiteSpace(config["WhatsApp:PreviousTokenEncryptionKey"])) return;
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var rotated = 0;
+        foreach (var c in await db.WhatsAppConnections.Where(c => c.EncryptedAccessToken != null).ToListAsync(ct))
+            if (TokenKeys.Rotate(c.EncryptedAccessToken!, config, c.SalonId) is { } updated) { c.EncryptedAccessToken = updated; rotated++; }
+        await db.SaveChangesAsync(ct);
+        _logger.LogInformation("WhatsApp token key rotation: {Count} token(s) re-encrypted.", rotated);
+    }
+
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         using (var scope = _scopes.CreateScope())
             foreach (var problem in WhatsAppConfig.Problems(scope.ServiceProvider.GetRequiredService<IConfiguration>()))
                 _logger.LogError("WhatsApp configuration: {Problem}", problem);
+
+        try { await RotateTokensAsync(stoppingToken); }
+        catch (Exception ex) when (!stoppingToken.IsCancellationRequested)
+        {
+            _logger.LogError("WhatsApp token key rotation failed: {Error}", ex.GetType().Name);
+        }
 
         var nextPurge = DateTime.UtcNow.AddMinutes(1);
         while (!stoppingToken.IsCancellationRequested)

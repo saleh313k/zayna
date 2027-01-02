@@ -20,6 +20,11 @@ public static class WhatsAppConfig
             try { TokenCipher.ParseKey(config["WhatsApp:TokenEncryptionKey"]); }
             catch (InvalidOperationException e) { problems.Add(e.Message); }
         }
+        if (!string.IsNullOrWhiteSpace(config["WhatsApp:PreviousTokenEncryptionKey"]))
+        {
+            try { TokenCipher.ParseKey(config["WhatsApp:PreviousTokenEncryptionKey"]); }
+            catch (InvalidOperationException) { problems.Add("WhatsApp:PreviousTokenEncryptionKey is not a valid key."); }
+        }
         if (!aiKey) problems.Add("Ai:ApiKey is missing.");
         if (!aiModel) problems.Add("Ai:Model is missing.");
         var provider = config["Ai:Provider"];

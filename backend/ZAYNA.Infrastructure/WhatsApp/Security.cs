@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using Microsoft.Extensions.Configuration;
 
 namespace ZAYNA.Infrastructure.WhatsApp;
 
@@ -46,6 +47,28 @@ public static class TokenCipher
         using var gcm = new AesGcm(key, 16);
         gcm.Decrypt(input.AsSpan(0, 12), input.AsSpan(28), input.AsSpan(12, 16), plain, salonId.ToByteArray());
         return Encoding.UTF8.GetString(plain);
+    }
+}
+
+/// <summary>The configured keys: one current, and optionally the previous one while rotating.</summary>
+public static class TokenKeys
+{
+    public static byte[] Current(IConfiguration config) => TokenCipher.ParseKey(config["WhatsApp:TokenEncryptionKey"]);
+
+    public static string Read(string cipher, IConfiguration config, Guid salonId)
+    {
+        try { return TokenCipher.Decrypt(cipher, Current(config), salonId); }
+        catch (CryptographicException) when (!string.IsNullOrWhiteSpace(config["WhatsApp:PreviousTokenEncryptionKey"]))
+        {
+            return TokenCipher.Decrypt(cipher, TokenCipher.ParseKey(config["WhatsApp:PreviousTokenEncryptionKey"]), salonId);
+        }
+    }
+
+    /// <summary>The token re-encrypted under the current key, or null when it already is.</summary>
+    public static string? Rotate(string cipher, IConfiguration config, Guid salonId)
+    {
+        try { TokenCipher.Decrypt(cipher, Current(config), salonId); return null; }
+        catch (CryptographicException) { return TokenCipher.Encrypt(Read(cipher, config, salonId), Current(config), salonId); }
     }
 }
 

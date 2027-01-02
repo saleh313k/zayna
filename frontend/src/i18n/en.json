@@ -881,6 +881,9 @@
     "reload": "Reload"
   },
   "whatsapp": {
+    "event_created": "Booking made",
+    "event_rescheduled": "Booking moved",
+    "event_cancelled": "Booking cancelled",
     "notVerified": "ZAYNA has to verify your salon before the assistant can be connected or reply.",
     "menu": "WhatsApp assistant",
     "subtitle": "Let customers book by messaging your salon.",

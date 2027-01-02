@@ -28,8 +28,7 @@ public class MessageSender
         try
         {
             if (connection.SalonId != conversation.SalonId) throw new InvalidOperationException("Tenant mismatch.");
-            var token = TokenCipher.Decrypt(connection.EncryptedAccessToken!,
-                TokenCipher.ParseKey(_config["WhatsApp:TokenEncryptionKey"]), connection.SalonId);
+            var token = TokenKeys.Read(connection.EncryptedAccessToken!, _config, connection.SalonId);
             message.WamId = await _api.SendAsync(connection.PhoneNumberId, token, conversation.PhoneNumber, conversation.ContactKey, text, buttons, ct);
             message.Status = DeliveryStatus.Sent;
         }
@@ -67,6 +66,13 @@ public class WebhookIngest
             await StoreMessageAsync(m, ct);
         }
         foreach (var s in statuses) await StoreStatusAsync(s, ct);
+        foreach (var wabaId in WebhookParser.RemovedAccounts(body))
+        {
+            var ended = await _db.WhatsAppConnections
+                .Where(c => c.WabaId == wabaId && c.Status == ConnectionStatus.Connected && c.TokenInvalidAt == null).ToListAsync(ct);
+            foreach (var c in ended) c.TokenInvalidAt = DateTime.UtcNow; // shown as "reconnect"; chats go to staff
+            await _db.SaveChangesAsync(ct);
+        }
     }
 
     private Task<WhatsAppConnection?> ConnectionAsync(string phoneNumberId, CancellationToken ct) =>

@@ -299,6 +299,109 @@ public class WhatsAppResilienceTests
     }
 }
 
+public class WhatsAppBookingScenarioTests
+{
+    [SqlServerFact]
+    public async Task Services_slots_staff_and_own_bookings_come_from_this_salon_only()
+    {
+        await using var w = await World.CreateAsync();
+        var services = await w.ToolAsync("OM.q", "GetSalonServices", new { });
+        Assert.Contains("Colour", services);
+        Assert.DoesNotContain("Foreign service", services);
+        Assert.Contains("10:00", await w.ToolAsync("OM.q", "GetAvailableSlots", new { serviceId = w.ServiceId, date = w.Date }));
+        Assert.Contains("error", await w.ToolAsync("OM.q", "GetAvailableSlots", new { serviceId = w.ForeignServiceId, date = w.Date }));
+        Assert.Contains("error", await w.ToolAsync("OM.q", "GetServiceDetails", new { serviceId = w.ForeignServiceId }));
+        Assert.Contains("Main", await w.ToolAsync("OM.q", "GetSalonInformation", new { }));
+
+        w.Ai.Script.Enqueue(w.Book("10:00"));
+        await w.SayAsync("OM.q", "book 10");
+        await w.SayAsync("OM.q", "yes");
+        var number = (await w.Db().Bookings.AsNoTracking().SingleAsync()).BookingNumber!;
+        Assert.Contains(number, await w.ToolAsync("OM.q", "GetCustomerBookings", new { }));
+        Assert.DoesNotContain(number, await w.ToolAsync("OM.other", "GetCustomerBookings", new { }));
+    }
+
+    [SqlServerFact]
+    public async Task Unavailable_time_is_refused_and_nothing_is_pending()
+    {
+        await using var w = await World.CreateAsync();
+        var result = await w.ToolAsync("OM.r", "CreateBooking", new { serviceId = w.ServiceId, staffId = w.StylistId, date = w.Date, time = "03:00" });
+        Assert.Contains("not available", result);
+        Assert.Null((await w.Db().WhatsAppConversations.AsNoTracking().SingleAsync()).PendingActionJson);
+        Assert.Equal(0, await w.CountBookingsAsync());
+    }
+
+    [SqlServerFact]
+    public async Task Booking_engine_failure_before_saving_goes_to_staff_with_no_booking()
+    {
+        await using var w = await World.CreateAsync();
+        w.Ai.Script.Enqueue(w.Book("10:00"));
+        await w.SayAsync("OM.s", "book 10");
+        w.FailBeforeSaving = true;
+        await w.SayAsync("OM.s", "yes");
+        Assert.Equal(0, await w.CountBookingsAsync());
+        Assert.Contains("cannot tell whether", w.Api.Last.Text);
+        Assert.Equal(ConversationMode.Human, (await w.Db().WhatsAppConversations.AsNoTracking().SingleAsync()).Mode);
+    }
+
+    [SqlServerFact]
+    public async Task Many_customers_confirming_one_slot_get_exactly_one_booking()
+    {
+        await using var w = await World.CreateAsync();
+        var users = Enumerable.Range(1, 6).Select(i => $"OM.race{i}").ToList();
+        foreach (var user in users)
+        {
+            w.Ai.Script.Enqueue(w.Book("12:00"));
+            await w.SayAsync(user, "12 please");
+        }
+        foreach (var user in users) await w.IngestAsync(user, "yes");
+        var ids = await w.Db().WhatsAppConversations.AsNoTracking().Select(c => c.Id).ToListAsync();
+        await Task.WhenAll(ids.Select(w.ProcessOneAsync));
+        Assert.Equal(1, await w.CountBookingsAsync());
+        Assert.Equal(1, w.Api.Sent.Count(m => m.Text.Contains("Booked!")));
+    }
+
+    [SqlServerFact]
+    public async Task Slow_model_ends_in_a_handoff()
+    {
+        await using var w = await World.CreateAsync();
+        w.Ai.Delay = TimeSpan.FromSeconds(30);
+        w.AiDeadline = TimeSpan.FromMilliseconds(200);
+        await w.SayAsync("OM.t", "hello");
+        Assert.Equal(ConversationMode.Human, (await w.Db().WhatsAppConversations.AsNoTracking().SingleAsync()).Mode);
+    }
+
+    [SqlServerFact]
+    public async Task App_removed_in_Meta_marks_the_connection_for_reconnect()
+    {
+        await using var w = await World.CreateAsync();
+        await w.PostAsync(Encoding.UTF8.GetBytes("{\"object\":\"whatsapp_business_account\",\"entry\":[{\"id\":\"999\",\"changes\":[{\"field\":\"account_update\"," +
+            "\"value\":{\"event\":\"PARTNER_REMOVED\",\"waba_info\":{\"waba_id\":\"1\"}}}]}]}"));
+        Assert.NotNull((await w.Db().WhatsAppConnections.AsNoTracking().SingleAsync()).TokenInvalidAt);
+    }
+
+    [SqlServerFact]
+    public async Task Stored_token_is_ciphertext_that_round_trips_and_rotates()
+    {
+        await using var w = await World.CreateAsync();
+        var stored = await w.Db().Database
+            .SqlQueryRaw<string>("SELECT EncryptedAccessToken AS Value FROM WhatsAppConnections").SingleAsync();
+        Assert.StartsWith("v1.", stored);
+        Assert.DoesNotContain("test-token", stored);
+        Assert.Equal("test-token", TokenCipher.Decrypt(stored, w.Key, w.SalonId));
+
+        var newKey = RandomNumberGenerator.GetBytes(32);
+        var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["WhatsApp:TokenEncryptionKey"] = Convert.ToBase64String(newKey),
+            ["WhatsApp:PreviousTokenEncryptionKey"] = Convert.ToBase64String(w.Key)
+        }).Build();
+        var rotated = TokenKeys.Rotate(stored, config, w.SalonId)!;
+        Assert.Equal("test-token", TokenCipher.Decrypt(rotated, newKey, w.SalonId));
+        Assert.Null(TokenKeys.Rotate(rotated, config, w.SalonId));
+    }
+}
+
 internal sealed class World : IAsyncDisposable
 {
     private const string AppSecret = "unit-test-app-secret";
@@ -341,7 +444,11 @@ internal sealed class World : IAsyncDisposable
         service.ServiceNameAr = "صبغة";
         var other = new User { Id = Guid.NewGuid(), FullName = "Other owner", Role = UserRole.Salon };
         db.Users.Add(other);
-        db.Salons.Add(new Salon { Id = Guid.NewGuid(), UserId = other.Id, SalonName = "Other salon", IsVerified = true });
+        var otherSalon = new Salon { Id = Guid.NewGuid(), UserId = other.Id, SalonName = "Other salon", IsVerified = true };
+        db.Salons.Add(otherSalon);
+        var foreign = new Service { Id = Guid.NewGuid(), SalonId = otherSalon.Id, ServiceName = "Foreign service", Price = 1m, DurationMinutes = 30, IsActive = true };
+        db.Services.Add(foreign);
+        w.ForeignServiceId = foreign.Id;
         db.WhatsAppConnections.Add(new WhatsAppConnection
         {
             Id = Guid.NewGuid(), SalonId = w.SalonId, WabaId = "1", PhoneNumberId = "111", Status = ConnectionStatus.Connected,
@@ -350,6 +457,20 @@ internal sealed class World : IAsyncDisposable
         await db.SaveChangesAsync();
         w.OtherOwnerId = other.Id;
         return w;
+    }
+
+    public Guid ServiceId => _scenario.LongServiceId;
+    public Guid StylistId => _scenario.StylistId;
+    public Guid ForeignServiceId { get; private set; }
+    public bool FailBeforeSaving;
+    public TimeSpan? AiDeadline;
+
+    /// <summary>Makes the model call one tool and returns what the backend handed back to it.</summary>
+    public async Task<string> ToolAsync(string user, string tool, object args)
+    {
+        Ai.Script.Enqueue(Call(tool, args));
+        await SayAsync(user, "question");
+        return Ai.LastTurns!.Last(x => x.Role == "tool").Text!;
     }
 
     public static AiReply Call(string name, object args) =>
@@ -402,8 +523,11 @@ internal sealed class World : IAsyncDisposable
         var sender = new MessageSender(db, Api, _config, NullLogger<MessageSender>.Instance);
         IBookingService bookings = _scenario.Service(db);
         if (LoseBookingResponse) bookings = LostResponse.Around(bookings);
-        return new ConversationProcessor(db, bookings, _scenario.Clock, Ai, sender, Moq.Mock.Of<INotificationService>(),
+        if (FailBeforeSaving) bookings = LostResponse.Around(bookings, beforeSaving: true);
+        var processor = new ConversationProcessor(db, bookings, _scenario.Clock, Ai, sender, Moq.Mock.Of<INotificationService>(),
             NullLogger<ConversationProcessor>.Instance);
+        if (AiDeadline is { } limit) processor.AiDeadline = limit;
+        return processor;
     }
 
     public async Task ProcessAsync()
@@ -440,16 +564,20 @@ internal sealed class World : IAsyncDisposable
 public class LostResponse : System.Reflection.DispatchProxy
 {
     private IBookingService _inner = null!;
+    private bool _beforeSaving;
 
-    public static IBookingService Around(IBookingService inner)
+    public static IBookingService Around(IBookingService inner, bool beforeSaving = false)
     {
         var proxy = Create<IBookingService, LostResponse>();
         ((LostResponse)(object)proxy)._inner = inner;
+        ((LostResponse)(object)proxy)._beforeSaving = beforeSaving;
         return proxy;
     }
 
     protected override object? Invoke(System.Reflection.MethodInfo? method, object?[]? args)
     {
+        if (_beforeSaving && method!.Name == nameof(IBookingService.CreateBookingAsync))
+            return Task.FromException<Booking>(new TimeoutException());
         var result = method!.Invoke(_inner, args);
         return method.Name == nameof(IBookingService.CreateBookingAsync) ? ThenTimeOut((Task<Booking>)result!) : result;
     }
@@ -467,6 +595,7 @@ internal sealed class FakeAi : IAiChatClient
     public Func<Task>? WhileThinking;
     public bool Fail;
     public Exception? Error;
+    public TimeSpan Delay;
     public int Calls;
     public IReadOnlyList<AiTurn>? LastTurns;
     public bool IsConfigured => true;
@@ -477,6 +606,7 @@ internal sealed class FakeAi : IAiChatClient
         LastTurns = turns.ToList();
         if (Fail) throw new HttpRequestException("down");
         if (Error != null) throw Error;
+        if (Delay > TimeSpan.Zero) await Task.Delay(Delay, ct);
         if (WhileThinking is { } hook) { WhileThinking = null; await hook(); }
         return Script.Count > 0 ? Script.Dequeue() : new AiReply("How can I help?", Array.Empty<AiToolCall>());
     }

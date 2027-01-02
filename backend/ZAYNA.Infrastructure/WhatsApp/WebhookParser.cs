@@ -65,6 +65,23 @@ public static class WebhookParser
         return (messages, statuses);
     }
 
+    /// <summary>WhatsApp Business Accounts whose access to this app has ended (account_update webhooks).</summary>
+    public static List<string> RemovedAccounts(byte[] body)
+    {
+        var removed = new List<string>();
+        using var doc = JsonDocument.Parse(body);
+        if (Str(doc.RootElement, "object") != "whatsapp_business_account") return removed;
+        foreach (var entry in Items(doc.RootElement, "entry"))
+        foreach (var change in Items(entry, "changes"))
+        {
+            if (Str(change, "field") != "account_update" || !change.TryGetProperty("value", out var value)) continue;
+            if (Str(value, "event") is not ("PARTNER_REMOVED" or "PARTNER_APP_UNINSTALLED" or "ACCOUNT_DELETED")) continue;
+            // entry.id can be a different id for this event, so only waba_info is trusted.
+            if (value.TryGetProperty("waba_info", out var info) && Str(info, "waba_id") is { } id) removed.Add(id);
+        }
+        return removed;
+    }
+
     private static string? Str(JsonElement e, string name) =>
         e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
 

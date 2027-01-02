@@ -142,7 +142,7 @@ namespace Zayna.API.Controllers
             if (c.EncryptedAccessToken != null && !await _db.WhatsAppConnections.AnyAsync(
                     o => o.WabaId == c.WabaId && o.SalonId != salonId && o.Status == ConnectionStatus.Connected, ct))
             {
-                try { await _api.UnsubscribeAsync(c.WabaId, TokenCipher.Decrypt(c.EncryptedAccessToken, Key, salonId), ct); }
+                try { await _api.UnsubscribeAsync(c.WabaId, TokenKeys.Read(c.EncryptedAccessToken, _config, salonId), ct); }
                 catch (Exception ex) when (ex is AppException or HttpRequestException or InvalidOperationException or System.Security.Cryptography.CryptographicException)
                 { /* Still disconnect locally: incoming events for a disconnected number are ignored. */ }
             }
@@ -216,7 +216,7 @@ namespace Zayna.API.Controllers
                 human = c.Mode == ConversationMode.Human,
                 canReply = c.LastInboundAt > DateTime.UtcNow.AddHours(-24),
                 messages = rows.Select(m => new
-                { m.Id, author = (int)m.Author, m.Type, m.Text, status = (int)m.Status, m.Error, createdAt = Utc(m.CreatedAt) })
+                { m.Id, author = (int)m.Author, m.Type, m.Text, status = (int)m.Status, m.Error, m.BookingEvent, createdAt = Utc(m.CreatedAt) })
             });
         }
 
