@@ -69,6 +69,12 @@ Unclaimed, imported listing:
 - `GET /api/salon`, `/api/salon/{id}`: `phoneNumber` follows the rule; `email` is now always `""`.
 - `GET /api/publicSalons/search` no longer matches phone numbers.
 
+## Scope of `showPhonePublicly`
+It controls what the **public directory and profile** endpoints and booking-options return. It does **not** currently
+control the salon phone in a customer's **own booking details** (`booking.salon.phone` on the booking endpoints): a
+signed-in customer with a booking sees the salon's contact phone whether or not the switch is on. This is a deliberate
+decision for now. Do not describe the switch to owners as hiding their number from customers who have booked.
+
 ## Owner settings
 `GET /api/owner/salon` adds `salon.showPhonePublicly` and `salon.whatsAppNumber`.
 `PUT /api/owner/salon` accepts three optional fields; leaving them out changes nothing:
